@@ -259,6 +259,8 @@
 #define IDC_ZERO_FILL_FINAL              1162
 #define IDC_RECOVER_MODE1_TAIL           1163
 #define IDC_READ_STATUS                  1164
+#define IDC_DARKMODE                     1165
+#define IDC_DARKMODE_LABEL               1166
 
 // Next default values for new objects
 // 
@@ -266,7 +268,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        217
 #define _APS_NEXT_COMMAND_VALUE         32774
-#define _APS_NEXT_CONTROL_VALUE         1165
+#define _APS_NEXT_CONTROL_VALUE         1167
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

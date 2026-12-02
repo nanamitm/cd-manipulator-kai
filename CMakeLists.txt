@@ -14,7 +14,9 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 file(GLOB CDM_SOURCES CONFIGURE_DEPENDS "src/*.cpp")
 # ECCEDC.cpp is in the archive but is not part of upstream cdm.vcproj.
 list(REMOVE_ITEM CDM_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/ECCEDC.cpp")
-add_executable(CdManipulator WIN32 ${CDM_SOURCES} src/cdm.rc)
+# Pass the common-controls v6 manifest to the linker as well: MSBuild's
+# generated manifest otherwise replaces the copy embedded by cdm.rc.
+add_executable(CdManipulator WIN32 ${CDM_SOURCES} src/cdm.rc src/res/cdm.manifest)
 set_target_properties(CdManipulator PROPERTIES OUTPUT_NAME CdManipulatorKai)
 set(CDM_LANG_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/languages/English.cml"
@@ -30,12 +32,26 @@ option(CDM_SKIP_AUDIO_TAIL "Skip additional CD-DA reads in confirmed pregaps" ON
 if(CDM_SKIP_AUDIO_TAIL)
     target_compile_definitions(CdManipulator PRIVATE CDM_SKIP_AUDIO_TAIL)
 endif()
+# Compile the same darkmodelib revision used by WWWC as a separate Unicode library.
+set(DMLIB_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/third_party/darkmodelib")
+if(NOT EXISTS "${DMLIB_ROOT}/include/Darkmodelib.h")
+    message(FATAL_ERROR "Run git submodule update --init --recursive before building.")
+endif()
+file(GLOB DMLIB_SOURCES CONFIGURE_DEPENDS "${DMLIB_ROOT}/src/*.cpp")
+add_library(darkmodelib STATIC ${DMLIB_SOURCES})
+target_compile_features(darkmodelib PRIVATE cxx_std_20)
+target_include_directories(darkmodelib PUBLIC "${DMLIB_ROOT}/include")
+target_compile_definitions(darkmodelib PRIVATE UNICODE _UNICODE NOMINMAX
+    _WINDOWS STRICT_TYPED_ITEMIDS WIN32_LEAN_AND_MEAN VC_EXTRALEAN SUPPORT_UTF8
+    _DARKMODELIB_NO_INI_CONFIG _DARKMODELIB_CUSTOM_MEM=0x002
+    WINVER=0x0600 _WIN32_WINNT=0x0600)
+target_compile_options(darkmodelib PRIVATE /utf-8 /Zc:__cplusplus)
 target_include_directories(CdManipulator PRIVATE src)
-target_compile_definitions(CdManipulator PRIVATE _MBCS WINVER=0x0501 _WIN32_WINNT=0x0501
+target_compile_definitions(CdManipulator PRIVATE _MBCS WINVER=0x0600 _WIN32_WINNT=0x0600
     _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS _AFX_SECURE_NO_WARNINGS)
 target_compile_options(CdManipulator PRIVATE
     $<$<COMPILE_LANGUAGE:CXX>:/source-charset:.932 /execution-charset:.932 /Zc:forScope- /W3>)
-target_link_libraries(CdManipulator PRIVATE htmlhelp winmm)
+target_link_libraries(CdManipulator PRIVATE htmlhelp winmm msimg32 darkmodelib)
 add_executable(MixedDiscTests tests/MixedDiscTests.cpp)
 target_include_directories(MixedDiscTests PRIVATE src)
 enable_testing()

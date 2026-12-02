@@ -57,6 +57,10 @@ enum class KaiText
 	ReadCheckMode1Tail,
 	ReadRecoverMode1Tail,
 	ReadScanErrors,
+	Theme,
+	ThemeLight,
+	ThemeDark,
+	ThemeSystem,
 	Count
 };
 

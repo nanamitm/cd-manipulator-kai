@@ -96,6 +96,10 @@ def package(args):
             for name in LANGUAGE_FILES:
                 archive.write(ROOT / "languages" / name, name)
             archive.write(ROOT / "src/cdm-license.txt", "cdm-license.txt")
+            darkmodelib = ROOT / "third_party/darkmodelib"
+            for name in ("LICENSE.md", "LICENSE-MIT.md", "docs/LICENSE-win32-darkmode.md",
+                         "docs/LICENSE-UAHMenuBar.md", "docs/LICENSE-PolyHook_2_0.md"):
+                archive.write(darkmodelib / name, f"licenses/darkmodelib/{name}")
             archive.write(mame / "chdman.exe", "chdman.exe")
             archive.write(mame / "COPYING", "licenses/mame/COPYING")
             for license_path in sorted(license_dir.rglob("*")):

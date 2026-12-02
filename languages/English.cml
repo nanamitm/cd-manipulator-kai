@@ -556,3 +556,7 @@ Reading sectors after the error block.
 #Kai.ReadCheckMode1Tail=Checking if the MODE1 tail can be recovered
 #Kai.ReadRecoverMode1Tail=Recovering the MODE1 tail sector
 #Kai.ReadScanErrors=Scanning unreadable sectors
+#Kai.Theme=Appearance
+#Kai.ThemeLight=Light
+#Kai.ThemeDark=Dark
+#Kai.ThemeSystem=Follow Windows settings

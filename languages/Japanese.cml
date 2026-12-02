@@ -565,3 +565,7 @@ CD-TEXTは存在しません。
 #Kai.ReadCheckMode1Tail=末尾を復元できるか確認中
 #Kai.ReadRecoverMode1Tail=末尾のMODE1セクタを復元中
 #Kai.ReadScanErrors=読み取れない区間を調査中
+#Kai.Theme=表示モード
+#Kai.ThemeLight=ライト
+#Kai.ThemeDark=ダーク
+#Kai.ThemeSystem=Windowsの設定に従う

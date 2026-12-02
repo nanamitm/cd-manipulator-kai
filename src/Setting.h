@@ -38,6 +38,7 @@ public:
 	void Load(void);
 	void Save(void);
 	int m_DriveNo;
+	int m_DarkMode = 2;
 	BOOL m_Write_BurnProof;
 	BOOL m_Write_EjectTray;
 	BOOL m_Write_Opc;

@@ -21,6 +21,7 @@
 #include "MMCWriter.h"
 #include "LanguageDialog.h"
 #include "Mmsystem.h"
+#include "DarkMode.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -470,6 +471,7 @@ void CCDMDlg::OnGeneralSetting()
 	CSettingDialog Dlg;
 
 	Dlg.DoModal();
+	DarkMode_SetMode(theSetting.m_DarkMode);
 	if(Dlg.m_ChangedSkin){
 		InitializeButtons();
 	}

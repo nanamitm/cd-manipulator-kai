@@ -2,6 +2,7 @@
 #include "Resource.h"
 #include "setting.h"
 #include "LanguageDialog.h"
+#include "DarkMode.h"
 
 CSetting::CSetting(void)
 : m_SettingFile(_T(""))
@@ -118,6 +119,9 @@ CStringW CSetting::AvailableChdman() const
 void CSetting::Load(void)
 {
 	//   general
+	m_DarkMode = ReadInt("General","DarkMode",DARKMODE_SYSTEM);
+	if (m_DarkMode < DARKMODE_LIGHT || m_DarkMode > DARKMODE_SYSTEM) m_DarkMode = DARKMODE_SYSTEM;
+	DarkMode_Initialize(m_DarkMode);
 	m_DriveNo = ReadInt("General","DriveNo",0);
 	ReadString("General","AspiDLL","",m_AspiDLL);
 	ReadString("General","LogFile","",m_AutoLogFile);
@@ -254,6 +258,7 @@ void CSetting::Save(void)
 
 	//   general
 	WriteInt("General","DriveNo",m_DriveNo);
+	WriteInt("General","DarkMode",m_DarkMode);
 	WriteString("General","AspiDLL",m_AspiDLL);
 	WriteString("General","LogFile",m_AutoLogFile);
 	WriteString("General","Language",lf);

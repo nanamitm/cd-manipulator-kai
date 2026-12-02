@@ -5,6 +5,7 @@
 #include "CDM.h"
 #include "TocWindow.h"
 #include "Setting.h"
+#include "DarkMode.h"
 #include "CDMDlg.h"
 
 #define STR(i) (theSetting.m_Lang.m_Str[LP_TOC + i])
@@ -86,6 +87,7 @@ int CTocWindow::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	if (CFrameWnd::OnCreate(lpCreateStruct) == -1)
 		return -1;
 
+	DarkMode_ApplyWindow(m_hWnd);
 	return 0;
 }
 

@@ -9,7 +9,8 @@ const char* const KaiKeys[] = {
 	"AudioPregapFilled", "FinalSectorFilled", "ChdCreating", "ChdSaved",
 	"ChdSourceDeleted", "ChdSourceDeleteFailed", "ChdExists", "ChdCancelled", "ChdFailed",
 	"RecoverMode1Tail", "RecoveredMode1Tail", "AudioPregapFillCount",
-	"ReadCheckPregap", "ReadPregapAudio", "ReadRetrySector", "ReadFinalSector", "ReadCheckMode1Tail", "ReadRecoverMode1Tail", "ReadScanErrors"
+	"ReadCheckPregap", "ReadPregapAudio", "ReadRetrySector", "ReadFinalSector", "ReadCheckMode1Tail", "ReadRecoverMode1Tail", "ReadScanErrors",
+	"Theme", "ThemeLight", "ThemeDark", "ThemeSystem"
 };
 static_assert(_countof(KaiKeys) == static_cast<int>(KaiText::Count), "Kai language keys must match KaiText");
 }

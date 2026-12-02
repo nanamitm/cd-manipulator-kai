@@ -26,6 +26,7 @@ void CSettingPage1::DoDataExchange(CDataExchange* pDX)
 {
 	CDialog::DoDataExchange(pDX);
 	DDX_Control(pDX, IDC_PRIORITY, m_Priority);
+	DDX_Control(pDX, IDC_DARKMODE, m_DarkMode);
 	DDX_Text(pDX, IDC_LOG_FILE, m_LogFileName);
 	DDX_Text(pDX, IDC_COPYTEMPFILE, m_CopyTempFile);
 	DDX_Check(pDX, IDC_AUTOSAVE_LOG, m_AutosaveLog);
@@ -46,6 +47,7 @@ void CSettingPage1::Save(void)
 	if(m_AutosaveLog == FALSE){
 		m_LogFileName = "";
 	}
+	theSetting.m_DarkMode = m_DarkMode.GetCurSel();
 	theSetting.m_AutoLogFile = m_LogFileName;
 	theSetting.m_CopyTempFile = m_CopyTempFile;
 	if(theSetting.m_PriorityClass != m_Priority.GetCurSel()){
@@ -63,6 +65,10 @@ BOOL CSettingPage1::OnInitDialog()
 	m_Priority.AddString(STR(10));
 	m_Priority.AddString(STR(11));
 	m_Priority.SetCurSel(theSetting.m_PriorityClass);
+	m_DarkMode.AddString(theSetting.m_Lang.Kai(KaiText::ThemeLight));
+	m_DarkMode.AddString(theSetting.m_Lang.Kai(KaiText::ThemeDark));
+	m_DarkMode.AddString(theSetting.m_Lang.Kai(KaiText::ThemeSystem));
+	m_DarkMode.SetCurSel(theSetting.m_DarkMode);
 
 	m_CopyTempFile = theSetting.m_CopyTempFile;
 
@@ -85,6 +91,7 @@ BOOL CSettingPage1::OnInitDialog()
 
 void CSettingPage1::SetLanguage(void)
 {
+	SetDlgItemText(IDC_DARKMODE_LABEL,theSetting.m_Lang.Kai(KaiText::Theme));
 	DWORD CtrlStr[][2] = {
 		{IDC_AUTOSAVE_LOG	,2},
 		{IDC_STATIC3		,5},

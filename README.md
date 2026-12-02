@@ -39,11 +39,16 @@ MODE1データから音声へ切り替わる150セクタのプリギャップで
 
 「不一致の音声を自動補正」は休止中です。高度な設定ではグレー表示になります。
 
+## 表示モード
+
+「設定」の最初のタブで、ライト・ダーク・Windowsの設定に従う、を選べます。初期値はWindowsの設定に従います。設定をOKで確定すると、メイン画面とログ・TOC画面に反映されます。Windowsに従う場合は、起動中のWindowsの配色変更にも追従します。外部スキンの画像は元の配色を使用します。
+
 ## ビルド
 
 Visual Studio 2026 の C++ デスクトップ開発と x86 MFC、CMake 4.2 以降を使用します。x86 Native Tools Command Prompt で実行します。
 
 ```cmd
+git submodule update --init --recursive
 cmake -S . -B build -G "Visual Studio 18 2026" -A Win32
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
@@ -75,3 +80,5 @@ Kaiの元の配布元は [物置部屋。の CD Manipulator](http://www.storeroo
 同梱の `chdman.exe` は、MAME 0.287公式Windows x64版の実行ファイルです。CHD生成時に独立したプログラムとして動作し、MAMEのライセンス条件に従って配布します。著作権表示とライセンス全文はZIP内の `licenses/mame/COPYING` と `licenses/mame/docs/legal/` にあります。[MAMEのライセンス情報](https://docs.mamedev.org/license.html)
 
 対応ソースはKaiの `v2.70-kai.8` で公開しています。[MAME 0.287 対応ソース（.7z）](https://github.com/microom/cd-manipulator-kai/releases/download/v2.70-kai.8/MAME-0.287-source.7z)
+
+ダークモードには [darkmodelib](https://github.com/ozone10/win32-darkmodelib/tree/25298e8a92ed0fac8e17b3e6878df5bbd7a5d699)（MPL-2.0、一部MIT）を使用しています。対応するソースはリンク先のリビジョンにあり、ライセンス文書は配布ZIPの `licenses/darkmodelib/` に同梱します。

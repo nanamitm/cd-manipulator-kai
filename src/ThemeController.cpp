@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "themecontroller.h"
+#include "DarkMode.h"
 
 CThemeController::CThemeController(void)
 {
@@ -24,5 +25,5 @@ HRESULT CThemeController::EnableThemeDialogTexture(HWND hWnd, DWORD dwFlags)
 	if(m_EnableThemeDialogTexture == NULL){
 		return S_OK;
 	}
-	return m_EnableThemeDialogTexture(hWnd,dwFlags);
+	return m_EnableThemeDialogTexture(hWnd,DarkMode_IsDark() ? ETDT_DISABLE : dwFlags);
 }

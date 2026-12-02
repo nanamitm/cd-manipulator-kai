@@ -1,4 +1,5 @@
 #include "writethread.h"
+#include "DarkMode.h"
 #include "WriteProgressDialog.h"
 #include "Setting.h"
 #include "IsoCreator.h"
@@ -206,7 +207,7 @@ DWORD CWriteThread::WriteImage(void)
 	}
 
 	while(!m_CD->CheckDisc()){
-		if(MessageBox(NULL,MSG(30),CONF_MSG,MB_YESNO) == IDNO){
+		if(DarkMode_MessageBox(NULL,MSG(30),CONF_MSG,MB_YESNO) == IDNO){
 			Dlg->m_Message = MSG(31);
 			PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
 			m_LogWnd->AddMessage(LOG_ERROR,MSG(31));
@@ -792,7 +793,7 @@ DWORD CWriteThread::Mastering(void)
 	}
 
 	while(!m_CD->CheckDisc()){
-		if(MessageBox(NULL,MSG(30),CONF_MSG,MB_YESNO) == IDNO){
+		if(DarkMode_MessageBox(NULL,MSG(30),CONF_MSG,MB_YESNO) == IDNO){
 			Dlg->m_Message = MSG(31);
 			PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
 			m_LogWnd->AddMessage(LOG_ERROR,MSG(31));

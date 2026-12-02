@@ -22,6 +22,7 @@ protected:
 public:
 	void Save(void);
 	CComboBox m_Priority;
+	CComboBox m_DarkMode;
 	CString m_LogFileName;
 	CString m_CopyTempFile;
 	virtual BOOL OnInitDialog();

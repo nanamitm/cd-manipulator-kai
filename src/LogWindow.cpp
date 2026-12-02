@@ -5,6 +5,7 @@
 #include "CDM.h"
 #include "LogWindow.h"
 #include "Setting.h"
+#include "DarkMode.h"
 
 #define STR(i) (theSetting.m_Lang.m_Str[LP_LOG + i])
 
@@ -63,6 +64,7 @@ int CLogWindow::OnCreate(LPCREATESTRUCT lpCreateStruct)
 
 	m_Flag |= 1;
 
+	DarkMode_ApplyWindow(m_hWnd);
 	return 0;
 }
 

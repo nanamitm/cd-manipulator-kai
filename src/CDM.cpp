@@ -6,6 +6,7 @@
 #include "CDMDlg.h"
 #include "Setting.h"
 #include "ThemeController.h"
+#include "DarkMode.h"
 #ifdef _DEBUG
 #define new DEBUG_NEW
 #endif
@@ -63,5 +64,6 @@ BOOL CCDMApp::InitInstance()
 
 	// ダイアログは閉じられました。アプリケーションのメッセージ ポンプを開始しないで
 	// アプリケーションを終了するために FALSE を返してください。
+	DarkMode_Uninitialize();
 	return FALSE;
 }
