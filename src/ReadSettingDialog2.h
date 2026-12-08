@@ -34,4 +34,7 @@ public:
 	virtual BOOL OnInitDialog();
 	afx_msg void OnBnClickedExtmenu();
 	void SetLanguage(void);
+protected:
+	virtual void OnOK() {}
+	virtual void OnCancel() {}
 };

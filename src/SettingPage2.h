@@ -35,4 +35,7 @@ public:
 	CString m_WavOnFailFile;
 	afx_msg void OnBnClickedSetWavFail();
 	afx_msg void OnBnClickedBrowsWavFail();
+protected:
+	virtual void OnOK() {}
+	virtual void OnCancel() {}
 };

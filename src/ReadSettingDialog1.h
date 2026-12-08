@@ -43,4 +43,7 @@ public:
 	afx_msg void OnBnClickedExtmenu();
 	afx_msg void OnBnClickedAutodetectCommand();
 	void SetLanguage(void);
+protected:
+	virtual void OnOK() {}
+	virtual void OnCancel() {}
 };

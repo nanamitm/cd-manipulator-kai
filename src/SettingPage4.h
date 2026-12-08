@@ -25,4 +25,7 @@ public:
 	CComboBox m_SubQSpeed;
 	CComboBox m_SubQMethod;
 	void SetLanguage(void);
+protected:
+	virtual void OnOK() {}
+	virtual void OnCancel() {}
 };

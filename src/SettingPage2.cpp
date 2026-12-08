@@ -146,7 +146,7 @@ void CSettingPage2::OnBnClickedBrowsSkin()
 {
 	// TODO : ここにコントロール通知ハンドラ コードを追加します。
 	// TODO : ここにコントロール通知ハンドラ コードを追加します。
-	CFileDialog dlg(FALSE,NULL,NULL,OFN_HIDEREADONLY,"Skin files(*.bmp)|*.bmp|All type files|*.*||");
+	CFileDialog dlg(TRUE,".bmp",NULL,OFN_HIDEREADONLY | OFN_FILEMUSTEXIST,"Skin files(*.bmp)|*.bmp|All type files|*.*||");
 
 	UpdateData(TRUE);
 
@@ -174,7 +174,7 @@ void CSettingPage2::OnBnClickedSetWavSuccess()
 void CSettingPage2::OnBnClickedBrowsWavSuccess()
 {
 	// TODO : ここにコントロール通知ハンドラ コードを追加します。
-	CFileDialog dlg(FALSE,NULL,NULL,OFN_HIDEREADONLY,"Wav files(*.wav)|*.wav|All type files|*.*||");
+	CFileDialog dlg(TRUE,".wav",NULL,OFN_HIDEREADONLY | OFN_FILEMUSTEXIST,"Wav files(*.wav)|*.wav|All type files|*.*||");
 
 	UpdateData(TRUE);
 
@@ -202,7 +202,7 @@ void CSettingPage2::OnBnClickedSetWavFail()
 void CSettingPage2::OnBnClickedBrowsWavFail()
 {
 	// TODO : ここにコントロール通知ハンドラ コードを追加します。
-	CFileDialog dlg(FALSE,NULL,NULL,OFN_HIDEREADONLY,"Wav files(*.wav)|*.wav|All type files|*.*||");
+	CFileDialog dlg(TRUE,".wav",NULL,OFN_HIDEREADONLY | OFN_FILEMUSTEXIST,"Wav files(*.wav)|*.wav|All type files|*.*||");
 
 	UpdateData(TRUE);
 

@@ -97,10 +97,9 @@ BOOL CLogWindow::PreCreateWindow(CREATESTRUCT& cs)
 void CLogWindow::AddMessage(int Type, LPCSTR Message)
 {
 	int id;
-	CSize size;
+	CSize size(0, 40);
 	CString RegistMsg;
 	CTime tm = CTime::GetCurrentTime();
-	size.cy = 40;
 
 	if((m_Flag & 1) == 0){
 		return;
