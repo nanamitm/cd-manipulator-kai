@@ -801,6 +801,31 @@ static void tailRecoveryOptionTests() {
     CHECK(!other.tailCalled);
 }
 
+void cp932ReferenceFilenameTests() {
+    // CP932 'ƒ\' is 0x83 0x5C (trail byte 0x5C == '\\')
+    const std::string sjisName = "\x83\x5c\x83\x6a\x83\x62\x83\x4e.bin";
+    std::vector<mixed::Track> tracks = { {0, 0}, {200, 1} };
+    std::istringstream okCue(
+        "FILE \"" + sjisName + "\" BINARY\n"
+        "  TRACK 01 AUDIO\n"
+        "    INDEX 01 00:00:00\n"
+        "  TRACK 02 MODE1/2352\n"
+        "    INDEX 01 00:02:50\n");
+    std::string bin;
+    CHECK(mixed::reference(okCue, tracks, bin));
+    CHECK(bin == sjisName);
+
+    std::vector<mixed::Track> tracks2 = { {0, 0}, {200, 1} };
+    std::istringstream badCue(
+        "FILE \"sub\\disc.bin\" BINARY\n"
+        "  TRACK 01 AUDIO\n"
+        "    INDEX 01 00:00:00\n"
+        "  TRACK 02 MODE1/2352\n"
+        "    INDEX 01 00:02:50\n");
+    std::string badBin;
+    CHECK(!mixed::reference(badCue, tracks2, badBin));
+}
+
 int main(int argc,char** argv) {
     try {
         tests();
@@ -808,6 +833,7 @@ int main(int argc,char** argv) {
         repeatedAudioPregapRecoveryTests();
         mode1TailRecoveryTests();
         tailRecoveryOptionTests();
+        cp932ReferenceFilenameTests();
         if (argc==3) replay(argv[1],argv[2]);
         else if (argc==5) replay(argv[1],argv[2],argv[3],argv[4]);
         else CHECK(argc==1);
