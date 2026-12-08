@@ -57,6 +57,10 @@ DWORD CAspi::ModeSense(BYTE *Buffer, DWORD BufLen, BYTE PCFlag, BYTE PageCode)
 	SRB_ExecSCSICmd cmd;
 
 	LocalBuffer = PBuffer.CreateBuffer(256);
+	if(LocalBuffer == NULL){
+		memset(Buffer,0,BufLen);
+		return 0;
+	}
 
 	memset(&cmd,0,sizeof(cmd));
 	memset(LocalBuffer,0,256);
@@ -74,14 +78,21 @@ DWORD CAspi::ModeSense(BYTE *Buffer, DWORD BufLen, BYTE PCFlag, BYTE PageCode)
 	ExecuteCommand(cmd);
 
 	if(cmd.SRB_Status == SS_COMP){
-		DWORD DataLen,BlockDescLen,ModeDataLen,ModeDataPoint;
+		DWORD DataLen,BlockDescLen,ModeDataPoint,CopyLen;
 
 		DataLen = ((LocalBuffer[0] << 8) | LocalBuffer[1]) + 2;
 		BlockDescLen = (LocalBuffer[6] << 8) | LocalBuffer[7];
 		ModeDataPoint = BlockDescLen + 8;
-		ModeDataLen = LocalBuffer[ModeDataPoint + 1] + 2;
+		CopyLen = DataLen;
+		if(CopyLen > 256) CopyLen = 256;
+		if(CopyLen > BufLen) CopyLen = BufLen;
+		if(ModeDataPoint + 2 > CopyLen){
+			memset(Buffer,0,BufLen);
+			return 0;
+		}
 
-		memcpy(Buffer,LocalBuffer,DataLen);
+		memset(Buffer,0,BufLen);
+		memcpy(Buffer,LocalBuffer,CopyLen);
 
 		return ModeDataPoint;
 	}
@@ -95,13 +106,18 @@ bool CAspi::ModeSelect(BYTE *Buffer, DWORD BufLen)
 	SRB_ExecSCSICmd cmd;
 	CPBBuffer PBuffer;
 
-	PBuffer.CreateBuffer(BufLen);
-	memcpy(PBuffer.GetBuffer(),Buffer,BufLen);
+	BYTE *OutBuf = PBuffer.CreateBuffer(BufLen);
+	if(OutBuf == NULL){
+		return false;
+	}
+	memcpy(OutBuf,Buffer,BufLen);
 
-	Buffer[0] = 0;
-	Buffer[1] = 0;
-	Buffer[4] = 0;
-	Buffer[5] = 0;
+	if(BufLen >= 6){
+		OutBuf[0] = 0;
+		OutBuf[1] = 0;
+		OutBuf[4] = 0;
+		OutBuf[5] = 0;
+	}
 	memset(&cmd,0,sizeof(cmd));
 
 	cmd.SRB_Flags = SRB_DIR_OUT;

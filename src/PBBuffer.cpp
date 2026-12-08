@@ -10,12 +10,18 @@ CPBBuffer::CPBBuffer(void)
 
 CPBBuffer::~CPBBuffer(void)
 {
+	DeleteBuffer();
 }
 
 BYTE * CPBBuffer::CreateBuffer(DWORD BufferSize)
 {
 	DeleteBuffer();
 	m_Buffer = (BYTE*)malloc(BufferSize + 0x0f);
+	if(m_Buffer == NULL){
+		m_PBuffer = NULL;
+		m_BufferLength = 0;
+		return NULL;
+	}
 	m_PBuffer = (BYTE*)(((DWORD)m_Buffer + 0x0f) & ~0x0f);
 	m_BufferLength = BufferSize;
 	return m_PBuffer;

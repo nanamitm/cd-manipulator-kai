@@ -5,6 +5,8 @@ class CPBBuffer
 public:
 	CPBBuffer(void);
 	~CPBBuffer(void);
+	CPBBuffer(const CPBBuffer&) = delete;
+	CPBBuffer& operator=(const CPBBuffer&) = delete;
 protected:
 	BYTE *m_Buffer;
 	BYTE *m_PBuffer;
