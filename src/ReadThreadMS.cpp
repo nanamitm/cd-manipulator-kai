@@ -555,7 +555,7 @@ bool CReadThread::ReadSession(MSFAddress Start, MSFAddress End, int SessionNo, B
 	return true;
 }
 
-DWORD CReadThread::BurstErrorScanMS(DWORD StartLBA, DWORD EndLBA, int TrackType,int TrackMode,BYTE *PQ, int ReadingMethod, DWORD &SubCodeCount)
+DWORD CReadThread::BurstErrorScanMS(DWORD StartLBA, DWORD EndLBA, int TrackType,int TrackMode,BYTE *PQ, int ReadingMethod, int &SubCodeCount)
 {
 	CString cs;
 	bool RetFlag;

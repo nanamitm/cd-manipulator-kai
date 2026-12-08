@@ -314,11 +314,9 @@ void CReadThread::CreateCueSheet(void)
 
 void CReadThread::CreateFileName(void)
 {
-	CString basePath;
-	if(m_FileName.Find('\\') >= 0){
-		basePath = m_FileName;
-	} else {
-		basePath = ".\\" + m_FileName;
+	CString basePath = m_FileName;
+	if(basePath.Find('\\') < 0){
+		basePath = ".\\" + basePath;
 	}
 
 	//   create CDM toc file name
@@ -371,11 +369,11 @@ void CReadThread::CreateFileName(void)
 	m_SubPath.Format("%s.sub",(LPCSTR)basePath);
 
 	//   create pregap file name
-	m_PREPath.Format("%s.pre",Buffer);
+	m_PREPath.Format("%s.pre",(LPCSTR)basePath);
 
 	//   create temporary file name
-	m_TmpPath.Format("%s.tmp",Buffer);
-	m_TmpSubPath.Format("%s.tms",Buffer);
+	m_TmpPath.Format("%s.tmp",(LPCSTR)basePath);
+	m_TmpSubPath.Format("%s.tms",(LPCSTR)basePath);
 }
 
 DWORD CReadThread::GetTime(void)
