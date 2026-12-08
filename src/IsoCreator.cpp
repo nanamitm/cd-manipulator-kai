@@ -32,6 +32,9 @@ CIsoCreator::CIsoCreator(void)
 
 	m_FileList = NULL;
 	m_DirList = NULL;
+	m_hFile = INVALID_HANDLE_VALUE;
+	m_ReadingFile = NULL;
+	m_FileFramesWrote = 0;
 #if COPY_PROTECTION
 	m_CopyProtectionSize = 0;
 	m_WroteProtection = 0;
@@ -146,18 +149,18 @@ void CIsoCreator::CreateJolietHeader(CDirStructure * Dir)
 		m_DirRecordSize[0] = 0;
 		while(p != NULL){
 			root = SortFiles(p->m_Dir,0);
-			p->m_RecordSize = EmulateDirRecord(root,0,p->m_No,p->m_ParentNo);
+			p->m_RecordSize[0] = EmulateDirRecord(root,0,p->m_No,p->m_ParentNo);
 			delete root;
-			m_DirRecordSize[0] += p->m_RecordSize;
+			m_DirRecordSize[0] += p->m_RecordSize[0];
 			p = p->GetNext();
 		}
 		p = m_DirList;
 		m_DirRecordSize[1] = 0;
 		while(p != NULL){
 			root = SortFiles(p->m_Dir,1);
-			p->m_RecordSize = EmulateDirRecord(root,1,p->m_No,p->m_ParentNo);
+			p->m_RecordSize[1] = EmulateDirRecord(root,1,p->m_No,p->m_ParentNo);
 			delete root;
-			m_DirRecordSize[1] += p->m_RecordSize;
+			m_DirRecordSize[1] += p->m_RecordSize[1];
 			p = p->GetNext();
 		}
 	}
@@ -260,8 +263,8 @@ void CIsoCreator::CreatePVD(BYTE *pvd)
 	Size = 0x13 + (m_PTSizeShort + m_PTSizeLong) * 2;
 	*((DWORD*)(pvd+0x9e)) = Size;
 	*((DWORD*)(pvd+0xa2)) = LeToBe(Size);
-	*((DWORD*)(pvd+0xa6)) = m_DirList->m_RecordSize;
-	*((DWORD*)(pvd+0xaa)) = LeToBe(Size);
+	*((DWORD*)(pvd+0xa6)) = (DWORD)(m_DirList->m_RecordSize[0] * 2048);
+	*((DWORD*)(pvd+0xaa)) = LeToBe((DWORD)(m_DirList->m_RecordSize[0] * 2048));
 	SetDate(pvd+0xae,m_Dir->m_TimeStamp);
 	pvd[0x0b5] = 2;
 	*((WORD*)(pvd+0xb8)) = 1;
@@ -320,8 +323,8 @@ void CIsoCreator::CreateSVD(BYTE *pvd)
 	Size = 0x13 + (m_PTSizeShort + m_PTSizeLong) * 2 + m_DirRecordSize[0];
 	*((DWORD*)(pvd+0x9e)) = Size;
 	*((DWORD*)(pvd+0xa2)) = LeToBe(Size);
-	*((DWORD*)(pvd+0xa6)) = m_DirList->m_RecordSize;
-	*((DWORD*)(pvd+0xaa)) = LeToBe(Size);
+	*((DWORD*)(pvd+0xa6)) = (DWORD)(m_DirList->m_RecordSize[1] * 2048);
+	*((DWORD*)(pvd+0xaa)) = LeToBe((DWORD)(m_DirList->m_RecordSize[1] * 2048));
 	SetDate(pvd+0xae,m_Dir->m_TimeStamp);
 	pvd[0x0b5] = 2;
 	*((WORD*)(pvd+0xb8)) = 1;
@@ -528,7 +531,7 @@ void CIsoCreator::CreatePathTable(int Type)
 		WriteBuffer(Buffer,10);
 
 		//   move next
-		LBA += p->m_RecordSize;
+		LBA += p->m_RecordSize[Type];
 		p = p->GetNext();
 
 		//   create directories
@@ -565,7 +568,7 @@ void CIsoCreator::CreatePathTable(int Type)
 			if(length % 2) length++;
 			WriteBufferNB(Buffer,8+length);
 			//   move next
-			LBA += p->m_RecordSize;
+			LBA += p->m_RecordSize[Type];
 			p = p->GetNext();
 		}
 
@@ -594,13 +597,15 @@ CFileList * CIsoCreator::SortFiles(CDirStructure *Dir,int Type)
 			LBA = 0x13 + (m_PTSizeShort + m_PTSizeLong) * 2 + m_DirRecordSize[0];
 		}
 		while(p != NULL){
-			if(q->m_ImageFileName == p->m_Dir->m_ImageFileName){
+			if(q == p->m_Dir){
 				tmp->m_LBA = LBA;
 				tmp->m_No = p->m_No;
 				tmp->m_ParentNo = p->m_ParentNo;
+				tmp->m_RecordSize[0] = p->m_RecordSize[0];
+				tmp->m_RecordSize[1] = p->m_RecordSize[1];
 				break;
 			}
-			LBA += p->m_RecordSize;
+			LBA += p->m_RecordSize[Type];
 			p = p->GetNext();
 		}
 
@@ -727,6 +732,8 @@ void CIsoCreator::CreateDirRecord(CFileList * List,int Type,DWORD Current,DWORD 
 		LBA = 0x13 + (m_PTSizeShort + m_PTSizeLong) * 2 + m_DirRecordSize[0];
 	}
 
+	CurrentLBA = 0;
+	ParentLBA = 0;
 	CurrentSize = 0;
 	ParentSize = 0;
 
@@ -734,19 +741,14 @@ void CIsoCreator::CreateDirRecord(CFileList * List,int Type,DWORD Current,DWORD 
 	while(p != NULL){
 		if(p->m_No == Current){
 			CurrentLBA = LBA;
+			CurrentSize = p->m_RecordSize[Type] * 2048;
 		}
-		if(p->m_ParentNo == Parent){
+		if(p->m_No == Parent){
 			ParentLBA = LBA;
+			ParentSize = p->m_RecordSize[Type] * 2048;
 		}
-		LBA += p->m_RecordSize;
-		if(p->m_No == Current){
-			CurrentSize = p->m_RecordSize * 2048;
-			if(ParentSize > 0) break;
-		}
-		if(p->m_ParentNo == Parent){
-			ParentSize = p->m_RecordSize * 2048;
-			if(CurrentSize > 0) break;
-		}
+		if(CurrentSize > 0 && ParentSize > 0) break;
+		LBA += p->m_RecordSize[Type];
 		p = p->GetNext();
 	}
 
@@ -793,8 +795,8 @@ void CIsoCreator::CreateDirRecord(CFileList * List,int Type,DWORD Current,DWORD 
 		*((DWORD*)(Buffer +  2)) = List->m_LBA;
 		*((DWORD*)(Buffer +  6)) = LeToBe(List->m_LBA);
 		if(List->m_Dir->m_IsDirectory){
-			*((DWORD*)(Buffer + 10)) = List->m_RecordSize * 2048;
-			*((DWORD*)(Buffer + 14)) = LeToBe(List->m_RecordSize * 2048);
+			*((DWORD*)(Buffer + 10)) = List->m_RecordSize[Type] * 2048;
+			*((DWORD*)(Buffer + 14)) = LeToBe(List->m_RecordSize[Type] * 2048);
 			SetDate(Buffer+18,st);
 			Buffer[25] = 0x02;
 		} else {
@@ -843,6 +845,7 @@ bool CIsoCreator::OpenReadFile(void)
 	if(m_hFile == INVALID_HANDLE_VALUE){
 		return false;
 	}
+	m_FileFramesWrote = 0;
 
 	return true;
 }
@@ -890,14 +893,15 @@ void CIsoCreator::CreateZeroSector(BYTE * Buffer)
 
 bool CIsoCreator::GetFrame(BYTE * Buffer)
 {
-	DWORD read;
+	DWORD read = 0;
 
 	if(m_hFile == INVALID_HANDLE_VALUE){
 		return false;
 	}
 	ReadFile(m_hFile,m_Buffer,2048,&read,NULL);
-	if(read == 0){
+	if(read == 0 && m_FileFramesWrote > 0){
 		if(OpenReadFile()){
+			read = 0;
 			ReadFile(m_hFile,m_Buffer,2048,&read,NULL);
 		} else {
 			return false;
@@ -906,6 +910,7 @@ bool CIsoCreator::GetFrame(BYTE * Buffer)
 	if(read < 2048){
 		memset(m_Buffer+read,0,2048-read);
 	}
+	m_FileFramesWrote++;
 
 	m_Writer.GenerateData(Buffer,m_Buffer);
 	return true;

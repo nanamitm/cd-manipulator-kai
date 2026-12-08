@@ -20,6 +20,7 @@ protected:
 	CFileList *m_FileList;
 	HANDLE m_hFile;
 	CFileList *m_ReadingFile;
+	DWORD m_FileFramesWrote;
 	CFileList *ListDirectories(CDirStructure * Dir, CFileList * List, int Level);
 	CFileList *ListFiles(CDirStructure * Dir, CFileList * List);
 	CString m_VolumeLabel;
