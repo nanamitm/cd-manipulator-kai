@@ -225,7 +225,7 @@ void CMasteringPage2::OnLvnEndlabeleditList(NMHDR *pNMHDR, LRESULT *pResult)
 	NowNode = p->SearchName(OldString);
 	if(NowNode != NULL){
 		NowNode->m_ImageFileName = NewString;
-		NowNode->m_ImageFileNameShort = "";
+		NowNode->m_ImageFileNameShort = NewString;
 
 		p->CalcShortName(m_MainDialog);
 		if(NowNode->m_IsDirectory){
