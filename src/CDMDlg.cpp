@@ -360,20 +360,20 @@ void CCDMDlg::OnToolTocfromsession()
 void CCDMDlg::OnMixedDisc()
 {
 	if(!theSetting.m_UseSPTI || !m_CD.ReadTOC()){
-		MessageBox("SPTIのドライブを選び、ディスクを認識させてください。");
+		MessageBox(theSetting.m_Lang.Kai(KaiText::MixedRequireSpti));
 		return;
 	}
 	CString layout;
-	int choice = MessageBox("同じ盤のImgBurn版CUEとBINを参照しますか？\nはい：目次を照合し、データ直前で読めた音声の末尾も保存します。\nいいえ：実ディスクを読み、読めないpregapは位置を確認できた場合だけ省きます。", "PCE-CD 読み取り", MB_YESNOCANCEL);
+	int choice = MessageBox(theSetting.m_Lang.Kai(KaiText::MixedUseRefPrompt), theSetting.m_Lang.Kai(KaiText::MixedTitle), MB_YESNOCANCEL);
 	if(choice == IDCANCEL) return;
 	if(choice == IDYES){
 		CFileDialog ref(TRUE,"cue",NULL,OFN_FILEMUSTEXIST|OFN_NOCHANGEDIR,"CUE (*.cue)|*.cue||",this);
-		ref.m_ofn.lpstrTitle = "以前の吸い出しのCUEを選択";
+		ref.m_ofn.lpstrTitle = theSetting.m_Lang.Kai(KaiText::MixedSelectPrevCue);
 		if(ref.DoModal() != IDOK) return;
 		layout = ref.GetPathName();
 	}
 	CFileDialog dst(FALSE,"cue",NULL,OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR,"CUE (*.cue)|*.cue||",this);
-	dst.m_ofn.lpstrTitle = "新しい吸い出しの保存先（未使用の名前）";
+	dst.m_ofn.lpstrTitle = theSetting.m_Lang.Kai(KaiText::MixedSelectNewCue);
 	if(dst.DoModal() != IDOK) return;
 	CReadProgressDialog progress;
 	progress.ReadMixed(&m_CD,m_LogWnd,dst.GetPathName(),layout);
@@ -964,12 +964,13 @@ void CCDMDlg::SetLanguage(void)
 		for(i=0;i<5;i++){
 			GetMenu()->ModifyMenu(i,MF_BYPOSITION | MF_STRING,0,theSetting.m_Lang.m_Str[LP_MAINMENU + i]);
 		}
-		if(theSetting.m_Lang.m_Str[LP_MAINMENU + i][0] == '\0'){
+		if(theSetting.m_Lang.m_Str[LP_MAINMENU + 0][0] == '\0'){
 			GetMenu()->ModifyMenu(0,MF_BYPOSITION | MF_STRING,0,"CD Manipulator");
 		}
 		for(i=0;i<17;i++){
 			GetMenu()->ModifyMenu(MenuString[i][0],MF_BYCOMMAND | MF_STRING,MenuString[i][0],theSetting.m_Lang.m_Str[LP_MAINMENU + MenuString[i][1]]);
 		}
+		GetMenu()->ModifyMenu(ID_MIXED_DISC,MF_BYCOMMAND | MF_STRING,ID_MIXED_DISC,theSetting.m_Lang.Kai(KaiText::MixedMenu));
 
 		SetWindowText(CDM_PRODUCT_NAME);
 		for(i=0;i<8;i++){

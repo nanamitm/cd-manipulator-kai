@@ -61,6 +61,14 @@ enum class KaiText
 	ThemeLight,
 	ThemeDark,
 	ThemeSystem,
+	MixedMenu,
+	MixedTitle,
+	MixedRequireSpti,
+	MixedUseRefPrompt,
+	MixedSelectPrevCue,
+	MixedSelectNewCue,
+	MixedSpecifyCue,
+	MixedSelectRefCue,
 	Count
 };
 

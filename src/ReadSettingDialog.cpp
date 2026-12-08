@@ -80,12 +80,12 @@ void CReadSettingDialog::OnBnClickedOk()
 
 	if(m_CurrentEngine == MixedEngine){
 		if(m_ImageName.Right(4).CompareNoCase(".cue") != 0){
-			MessageBox("保存先に新しい .cue ファイル名を指定してください。");
+			MessageBox(theSetting.m_Lang.Kai(KaiText::MixedSpecifyCue));
 			return;
 		}
 		if(IsDlgButtonChecked(IDC_MIXED_REFERENCE) == BST_CHECKED){
 			CFileDialog ref(TRUE,"cue",NULL,OFN_FILEMUSTEXIST|OFN_NOCHANGEDIR,"CUE (*.cue)|*.cue||",this);
-			ref.m_ofn.lpstrTitle = "同じディスクの参照用CUEを選択";
+			ref.m_ofn.lpstrTitle = theSetting.m_Lang.Kai(KaiText::MixedSelectRefCue);
 			if(ref.DoModal() != IDOK) return;
 			m_LayoutFile = ref.GetPathName();
 		}
