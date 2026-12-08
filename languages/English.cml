@@ -314,7 +314,7 @@ Drive is busy.
 Disc is not BLANK!
 Bad position(TRACK):%s
 Unsupported type:%s
-Bad position(INDEX)：%s
+Bad position(INDEX):%s
 #10----------
 Unsupported INDEX number:%s
 Not exist file name:%s
@@ -391,7 +391,7 @@ NG
 None
 #70----------
 #erase media message
-スレッド作成に失敗
+Failed to create thread.
 #main dialog message
 All session
 session %d
@@ -560,3 +560,11 @@ Reading sectors after the error block.
 #Kai.ThemeLight=Light
 #Kai.ThemeDark=Dark
 #Kai.ThemeSystem=Follow Windows settings
+#Kai.MixedMenu=PCE-CD Read (Experimental)
+#Kai.MixedTitle=PCE-CD Read
+#Kai.MixedRequireSpti=Select an SPTI drive and recognize the disc first.
+#Kai.MixedUseRefPrompt=Use an ImgBurn CUE/BIN from the same disc as reference? (Yes: match TOC and preserve readable audio tails before data / No: read the live disc and omit only confirmed unreadable pregaps)
+#Kai.MixedSelectPrevCue=Select previous dump CUE
+#Kai.MixedSelectNewCue=Select destination for new dump (unused name)
+#Kai.MixedSpecifyCue=Specify a new .cue filename as the destination.
+#Kai.MixedSelectRefCue=Select reference CUE for the same disc

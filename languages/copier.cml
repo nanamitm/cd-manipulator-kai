@@ -565,3 +565,11 @@ CD-TEXTは存在しません。
 #Kai.ThemeLight=ライト
 #Kai.ThemeDark=ダーク
 #Kai.ThemeSystem=Windowsの設定に従う
+#Kai.MixedMenu=PCE-CD 読み取り（試験版）
+#Kai.MixedTitle=PCE-CD 読み取り
+#Kai.MixedRequireSpti=SPTIのドライブを選び、ディスクを認識させてください。
+#Kai.MixedUseRefPrompt=同じ盤のImgBurn版CUEとBINを参照しますか？（はい：目次を照合しデータ直前で読めた音声の末尾も保存／いいえ：実ディスクを読み確認できた読めないpregapのみ省略）
+#Kai.MixedSelectPrevCue=以前の吸い出しのCUEを選択
+#Kai.MixedSelectNewCue=新しい吸い出しの保存先（未使用の名前）
+#Kai.MixedSpecifyCue=保存先に新しい .cue ファイル名を指定してください。
+#Kai.MixedSelectRefCue=同じディスクの参照用CUEを選択

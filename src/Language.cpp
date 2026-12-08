@@ -10,7 +10,9 @@ const char* const KaiKeys[] = {
 	"ChdSourceDeleted", "ChdSourceDeleteFailed", "ChdExists", "ChdCancelled", "ChdFailed",
 	"RecoverMode1Tail", "RecoveredMode1Tail", "AudioPregapFillCount",
 	"ReadCheckPregap", "ReadPregapAudio", "ReadRetrySector", "ReadFinalSector", "ReadCheckMode1Tail", "ReadRecoverMode1Tail", "ReadScanErrors",
-	"Theme", "ThemeLight", "ThemeDark", "ThemeSystem"
+	"Theme", "ThemeLight", "ThemeDark", "ThemeSystem",
+	"MixedMenu", "MixedTitle", "MixedRequireSpti", "MixedUseRefPrompt",
+	"MixedSelectPrevCue", "MixedSelectNewCue", "MixedSpecifyCue", "MixedSelectRefCue"
 };
 static_assert(_countof(KaiKeys) == static_cast<int>(KaiText::Count), "Kai language keys must match KaiText");
 }
@@ -72,9 +74,17 @@ void CLanguage::ReadLanguage(LPCSTR FileName)
 
 	fp = fopen(FileName,"r");
 	if(fp == NULL){
-		sprintf(Buffer,"Can't read language file\nFile:'%s'",FileName);
+		//   keep the strings already loaded; only fill Kai texts on first load
+		if(m_KaiText[0].IsEmpty()){
+			LoadKaiDefaults();
+		}
+		_snprintf(Buffer,sizeof(Buffer)-1,"Can't read language file\nFile:'%s'",FileName);
+		Buffer[sizeof(Buffer)-1] = '\0';
 		MessageBox(NULL,Buffer,"Caution!!",MB_OK);
 		return;
+	}
+	for(i=0;i<STRING_COUNT;i++){
+		m_Str[i].Empty();
 	}
 	LoadKaiDefaults();
 	i = 0;
