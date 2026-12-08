@@ -221,11 +221,6 @@ bool CMMCWriter::WriteBufferingEx(BYTE * Buffer,DWORD lba,DWORD Size)
 {
 	bool RetValue;
 
-	if(m_BufferingFrames > 0 && m_BufferPoint != m_BufferingFrames * Size){
-		if(!FlushBuffer()){
-			return false;
-		}
-	}
 	if(m_BufferingFrames == 0){
 		m_BufferPoint = 0;
 		m_BufferLBA = lba;
