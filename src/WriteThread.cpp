@@ -20,7 +20,7 @@ CWriteThread::CWriteThread(void)
 : m_CueFileName(_T(""))
 {
 	m_StopFlag = false;
-	m_hThread = INVALID_HANDLE_VALUE;
+	m_hThread = NULL;
 	m_List = NULL;
 	m_Dir = NULL;
 }
@@ -35,7 +35,7 @@ void CWriteThread::StartThread(void)
 	StopThread();
 	m_StopFlag = false;
 	m_hThread = CreateThread(NULL,0,WriteThread,this,0,&m_ThreadID);
-	if(m_hThread == INVALID_HANDLE_VALUE){
+	if(m_hThread == NULL){
 		return;
 	}
 	SetThreadPriority(m_hThread,THREAD_PRIORITY_HIGHEST);
@@ -45,7 +45,7 @@ void CWriteThread::StopThread(void)
 {
 	DWORD retcode;
 
-	if(m_hThread == INVALID_HANDLE_VALUE){
+	if(m_hThread == NULL){
 		return;
 	}
 
@@ -59,7 +59,7 @@ void CWriteThread::StopThread(void)
 		TerminateThread(m_hThread,1);
 	}
 	CloseHandle(m_hThread);
-	m_hThread = INVALID_HANDLE_VALUE;
+	m_hThread = NULL;
 }
 
 DWORD CWriteThread::ThreadFunction(void)

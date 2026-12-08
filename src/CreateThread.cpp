@@ -24,7 +24,7 @@ CCreateThread::CCreateThread(void)
 	m_Dir = NULL;
 	m_ParentWnd = NULL;
 
-	m_hThread = INVALID_HANDLE_VALUE;
+	m_hThread = NULL;
 	m_ThreadID = 0;
 	m_StopFlag = false;
 }
@@ -39,7 +39,7 @@ void CCreateThread::StartThread(void)
 	StopThread();
 	m_StopFlag = false;
 	m_hThread = CreateThread(NULL,0,CreateIsoThread,this,0,&m_ThreadID);
-	if(m_hThread == INVALID_HANDLE_VALUE){
+	if(m_hThread == NULL){
 		return;
 	}
 	SetThreadPriority(m_hThread,THREAD_PRIORITY_IDLE);
@@ -47,23 +47,19 @@ void CCreateThread::StartThread(void)
 
 void CCreateThread::StopThread(void)
 {
-	DWORD retcode;
+	DWORD retcode = 0;
 
-	if(m_hThread == INVALID_HANDLE_VALUE){
+	if(m_hThread == NULL){
 		return;
 	}
 
 	m_StopFlag = true;
 	GetExitCodeThread(m_hThread,&retcode);
 	if(retcode == STILL_ACTIVE){
-		retcode = WaitForSingleObject(m_hThread,3000);
-	}
-	GetExitCodeThread(m_hThread,&retcode);
-	if(retcode == STILL_ACTIVE){
-		TerminateThread(m_hThread,1);
+		WaitForSingleObject(m_hThread,INFINITE);
 	}
 	CloseHandle(m_hThread);
-	m_hThread = INVALID_HANDLE_VALUE;
+	m_hThread = NULL;
 }
 
 DWORD CCreateThread::ThreadFunction(void)
