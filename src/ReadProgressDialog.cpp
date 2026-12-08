@@ -146,15 +146,10 @@ void CReadProgressDialog::OnBnClickedCancel()
 {
 	// TODO : ここにコントロール通知ハンドラ コードを追加します。
 	m_Thread.m_LogWnd->AddMessage(LOG_WARNING,MSG(17));
-	if(m_Thread.m_MixedDisc){
+	if(!m_Thread.m_StopFlag){
 		m_Thread.m_StopFlag = true;
 		m_Stopped = true;
 		m_CancelButton.EnableWindow(FALSE);
-	} else if(m_Thread.m_StopFlag){
-		OnCancel();
-	} else {
-		m_Thread.m_StopFlag = true;
-		m_Stopped = true;
 	}
 }
 

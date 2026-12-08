@@ -20,20 +20,22 @@ CSubQThread::CSubQThread(void)
 : m_LogWnd(NULL)
 , m_Error(false)
 {
-	m_hThread = INVALID_HANDLE_VALUE;
+	m_hThread = NULL;
 	m_ThreadID = 0;
 	m_StopFlag = false;
 }
 
 CSubQThread::~CSubQThread(void)
 {
+	StopThread();
 }
 
 void CSubQThread::StartThread(void)
 {
 	StopThread();
+	m_StopFlag = false;
 	m_hThread = CreateThread(NULL,0,SubQThread,this,0,&m_ThreadID);
-	if(m_hThread == INVALID_HANDLE_VALUE){
+	if(m_hThread == NULL){
 		return;
 	}
 	SetThreadPriority(m_hThread,THREAD_PRIORITY_IDLE);
@@ -41,9 +43,9 @@ void CSubQThread::StartThread(void)
 
 void CSubQThread::StopThread(void)
 {
-	DWORD retcode;
+	DWORD retcode = 0;
 
-	if(m_hThread == INVALID_HANDLE_VALUE){
+	if(m_hThread == NULL){
 		return;
 	}
 
@@ -57,7 +59,7 @@ void CSubQThread::StopThread(void)
 		TerminateThread(m_hThread,1);
 	}
 	CloseHandle(m_hThread);
-	m_hThread = INVALID_HANDLE_VALUE;
+	m_hThread = NULL;
 }
 
 DWORD CSubQThread::ThreadFunction(void)

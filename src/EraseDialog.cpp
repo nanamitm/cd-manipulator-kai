@@ -25,18 +25,17 @@ CEraseDialog::CEraseDialog(CWnd* pParent /*=NULL*/)
 	: CDialog(CEraseDialog::IDD, pParent)
 	, m_Message(_T(""))
 {
-	m_hThread = INVALID_HANDLE_VALUE;
+	m_hThread = NULL;
+	m_Running = 0;
+	m_ResultState = 0;
 }
 
 CEraseDialog::~CEraseDialog()
 {
-	if(m_hThread){
-		DWORD retcode;
-		GetExitCodeThread(m_hThread,&retcode);
-		if(retcode == STILL_ACTIVE){
-			TerminateThread(m_hThread,1);
-		}
+	if(m_hThread != NULL){
+		WaitForSingleObject(m_hThread,INFINITE);
 		CloseHandle(m_hThread);
+		m_hThread = NULL;
 	}
 }
 
@@ -59,7 +58,9 @@ END_MESSAGE_MAP()
 
 void CEraseDialog::OnBnClickedCancel()
 {
-	// TODO : ここにコントロール通知ハンドラ コードを追加します。
+	if(InterlockedCompareExchange(&m_Running, 0, 0) != 0){
+		return;
+	}
 	OnCancel();
 }
 
@@ -85,8 +86,11 @@ BOOL CEraseDialog::OnInitDialog()
 	UpdateData(FALSE);
 
 	m_ThreadID = 0;
+	InterlockedExchange(&m_ResultState, 0);
+	InterlockedExchange(&m_Running, 1);
 	m_hThread = CreateThread(NULL,0,EraseThread,this,0,&m_ThreadID);
-	if(m_hThread == INVALID_HANDLE_VALUE){
+	if(m_hThread == NULL){
+		InterlockedExchange(&m_Running, 0);
 		m_OKButton.ShowWindow(SW_SHOW);
 		m_Message = MSG(70);
 		UpdateData(FALSE);
@@ -126,20 +130,27 @@ bool CEraseDialog::Erase(void)
 
 void CEraseDialog::Complete(void)
 {
-	m_OKButton.ShowWindow(SW_SHOW);
-	m_Message = theSetting.m_Lang.m_Str[LP_ERASE + 3];
+	InterlockedExchange(&m_ResultState, 1);
+	InterlockedExchange(&m_Running, 0);
 	::PostMessage(m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
 }
 
 void CEraseDialog::Incomplete(void)
 {
-	m_OKButton.ShowWindow(SW_SHOW);
-	m_Message = theSetting.m_Lang.m_Str[LP_ERASE + 4];
+	InterlockedExchange(&m_ResultState, 2);
+	InterlockedExchange(&m_Running, 0);
 	::PostMessage(m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
 }
 
 void CEraseDialog::OnUpdateDialog()
 {
-	// TODO : ここにコマンド ハンドラ コードを追加します。
+	LONG state = InterlockedCompareExchange(&m_ResultState, 0, 0);
+	if(state == 1){
+		m_Message = theSetting.m_Lang.m_Str[LP_ERASE + 3];
+		m_OKButton.ShowWindow(SW_SHOW);
+	} else if(state == 2){
+		m_Message = theSetting.m_Lang.m_Str[LP_ERASE + 4];
+		m_OKButton.ShowWindow(SW_SHOW);
+	}
 	UpdateData(FALSE);
 }

@@ -30,6 +30,8 @@ protected:
 	DWORD m_ThreadID;
 	bool m_FastErase;
 	CCDController *m_CD;
+	volatile LONG m_Running;
+	volatile LONG m_ResultState;
 public:
 	void EraseFast(CCDController *cd);
 	void EraseCompletely(CCDController *cd);

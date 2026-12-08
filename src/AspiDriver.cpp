@@ -14,7 +14,7 @@
 CAspiDriver::CAspiDriver()
 {
 	m_hModule = NULL;
-	m_hEvent = INVALID_HANDLE_VALUE;
+	m_hEvent = NULL;
 	m_DeviceCount = 0;
 	m_CurrentDevice = 0;
 
@@ -26,8 +26,9 @@ CAspiDriver::~CAspiDriver()
 	if(m_hModule != NULL){
 		FreeLibrary(m_hModule);
 	}
-	if(m_hEvent != INVALID_HANDLE_VALUE){
+	if(m_hEvent != NULL){
 		CloseHandle(m_hEvent);
+		m_hEvent = NULL;
 	}
 }
 
@@ -37,9 +38,9 @@ void CAspiDriver::Initialize()
 		FreeLibrary(m_hModule);
 		m_hModule = NULL;
 	}
-	if(m_hEvent != INVALID_HANDLE_VALUE){
+	if(m_hEvent != NULL){
 		CloseHandle(m_hEvent);
-		m_hEvent = INVALID_HANDLE_VALUE;
+		m_hEvent = NULL;
 	}
 
 	if(theSetting.m_AspiDLL == ""){

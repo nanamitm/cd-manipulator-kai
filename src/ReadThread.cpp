@@ -209,7 +209,7 @@ CReadThread::CReadThread(void)
 
 	//   clear members
 	m_StopFlag = false;
-	m_hThread = INVALID_HANDLE_VALUE;
+	m_hThread = NULL;
 	m_CD = NULL;
 	m_LogWnd = NULL;
 	m_ParentWnd = NULL;
@@ -226,7 +226,7 @@ void CReadThread::StartThread(void)
 	StopThread();
 	m_CurrentTrackType = -1;
 	m_hThread = CreateThread(NULL,0,ReadThread,this,0,&m_ThreadID);
-	if(m_hThread == INVALID_HANDLE_VALUE){
+	if(m_hThread == NULL){
 		return;
 	}
 	SetThreadPriority(m_hThread,THREAD_PRIORITY_NORMAL);
@@ -236,7 +236,7 @@ void CReadThread::StopThread(void)
 {
 	DWORD retcode;
 
-	if(m_hThread == INVALID_HANDLE_VALUE){
+	if(m_hThread == NULL){
 		return;
 	}
 
@@ -250,7 +250,7 @@ void CReadThread::StopThread(void)
 		TerminateThread(m_hThread,1);
 	}
 	CloseHandle(m_hThread);
-	m_hThread = INVALID_HANDLE_VALUE;
+	m_hThread = NULL;
 }
 
 void CReadThread::CreateCueSheet(void)
