@@ -9,12 +9,19 @@ CMMCWriter::CMMCWriter(void)
 	m_Aspi = NULL;
 	m_LeadInLBA = 0;
 	m_LeadInSize = 0;
-	m_Buffer = m_Buffer1;
 	m_FirstWriteFlag = true;
 	m_WritingMode = 0;
 	m_MaxFrames = 0;
+	m_BufferingFrames = 0;
+	m_FrameSize = 0;
+	m_BufferLBA = 0;
+	m_BufferPoint = 0;
+	m_SK = 0;
+	m_ASC = 0;
+	m_ASCQ = 0;
 	m_Buffer1 = m_PBuf1.CreateBuffer((2352+96)*27);
 	m_Buffer2 = m_PBuf2.CreateBuffer((2352+96)*27);
+	m_Buffer = m_Buffer1;
 }
 
 CMMCWriter::~CMMCWriter(void)
@@ -286,7 +293,7 @@ bool CMMCWriter::Write(BYTE * Buffer,DWORD lba,DWORD WriteLen)
 int CMMCWriter::TestUnitReady(void)
 {
 	if(m_Aspi == NULL){
-		return false;
+		return 1;
 	}
 	SRB_ExecSCSICmd cmd;
 
@@ -358,12 +365,18 @@ bool CMMCWriter::SetCueSheet(BYTE * Buffer, int EntryNumber)
 	if(m_Aspi == NULL){
 		return false;
 	}
+	if(EntryNumber <= 0 || EntryNumber > 250){
+		return false;
+	}
 	SRB_ExecSCSICmd cmd;
 	DWORD BufferLength = EntryNumber * 8;
 	CPBBuffer PBuffer;
 	BYTE *CueBuffer;
 
 	CueBuffer = PBuffer.CreateBuffer(2000);
+	if(CueBuffer == NULL){
+		return false;
+	}
 
 	//   patch -> modify cue-sheet
 	{
@@ -570,6 +583,9 @@ int CMMCWriter::GetBufferSize(void)
 
 bool CMMCWriter::SetWriteSpeed(BYTE Speed)
 {
+	if(m_Aspi == NULL){
+		return false;
+	}
 	SRB_ExecSCSICmd cmd;
 	DWORD PSpeed;
 
@@ -607,6 +623,9 @@ bool CMMCWriter::SetWriteSpeed(BYTE Speed)
 
 bool CMMCWriter::EraseMedia(bool FastErase)
 {
+	if(m_Aspi == NULL){
+		return false;
+	}
 	SRB_ExecSCSICmd cmd;
 	memset(&cmd,0,sizeof(cmd));
 
@@ -639,6 +658,9 @@ void CMMCWriter::GetErrorParams(BYTE &SK, BYTE &ASC, BYTE &ASCQ)
 
 bool CMMCWriter::ReadTrackInfo(BYTE * Buffer)
 {
+	if(m_Aspi == NULL){
+		return false;
+	}
 	SRB_ExecSCSICmd cmd;
 	CPBBuffer PBuffer;
 

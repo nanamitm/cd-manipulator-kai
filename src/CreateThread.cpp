@@ -263,6 +263,7 @@ bool CCreateThread::CreateIso(void)
 						PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
 					}
 				}
+				CloseHandle(hFileRead);
 			} else if(tt == "MODE1/2352" || tt == "MODE2/2352"){
 				HANDLE hFileRead;
 				CString FileName;
@@ -297,6 +298,7 @@ bool CCreateThread::CreateIso(void)
 						PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
 					}
 				}
+				CloseHandle(hFileRead);
 			}
 			if(m_StopFlag){
 				break;
@@ -385,7 +387,9 @@ bool CCreateThread::CreateIso(void)
 			} else {
 				m_LogWnd->AddMessage(LOG_INFO,FileName);
 			}
-			CloseHandle(hFileRead);
+			if(hFileRead != INVALID_HANDLE_VALUE){
+				CloseHandle(hFileRead);
+			}
 			PrevTrackType = TrackType;
 		}
 		if(m_StopFlag){
@@ -436,11 +440,14 @@ void CCreateThread::CreateFileName(void)
 
 	//   create cue file name
 	m_CuePath.Format("%s.cue",Buffer);
+	m_CueFileName = (LPCSTR)m_CuePath;
 
 	q = (BYTE*)((LPCSTR)m_CuePath);
 	while(*q != '\0'){
-		if((*q >= 0x80 && *q <= 0x9f) || *q > 0xe0){
-			q++;
+		if((*q >= 0x80 && *q <= 0x9f) || *q >= 0xe0){
+			if(q[1] == '\0') break;
+			q += 2;
+			continue;
 		} else if(*q == '\\'){
 			m_CueFileName = (LPCSTR)(q+1);
 		}
@@ -449,10 +456,13 @@ void CCreateThread::CreateFileName(void)
 
 	//   create image file name
 	m_ImgPath.Format("%s.bin",Buffer);
+	m_ImgFileName = (LPCSTR)m_ImgPath;
 	q = (BYTE*)((LPCSTR)m_ImgPath);
 	while(*q != '\0'){
-		if((*q >= 0x80 && *q <= 0x9f) || *q > 0xe0){
-			q++;
+		if((*q >= 0x80 && *q <= 0x9f) || *q >= 0xe0){
+			if(q[1] == '\0') break;
+			q += 2;
+			continue;
 		} else if(*q == '\\'){
 			m_ImgFileName = (LPCSTR)(q+1);
 		}
@@ -499,8 +509,16 @@ bool CCreateThread::CreateCueSheet(CString &CueSheet)
 				CString cs;
 				cs = m_TrackList->GetItemText(i,2);
 				hFile = CreateFile(cs,0,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+				if(hFile == INVALID_HANDLE_VALUE){
+					m_LogWnd->AddMessage(LOG_ERROR,MSG(43));
+					return false;
+				}
 				FileSize = GetFileSize(hFile,NULL);
 				CloseHandle(hFile);
+				if(FileSize == INVALID_FILE_SIZE){
+					m_LogWnd->AddMessage(LOG_ERROR,MSG(43));
+					return false;
+				}
 				if(tt == "MODE1/2048"){
 					cs.Format("  TRACK 01 MODE1/2352\n");
 					lba += FileSize / 2048;
@@ -548,7 +566,9 @@ bool CCreateThread::CreateCueSheet(CString &CueSheet)
 			} else {
 				cs.Format(MSG(54),i+1);
 				m_LogWnd->AddMessage(LOG_ERROR,cs);
-				CloseHandle(hFile);
+				if(hFile != INVALID_HANDLE_VALUE){
+					CloseHandle(hFile);
+				}
 				return false;
 			}
 			CloseHandle(hFile);
@@ -584,13 +604,17 @@ bool CCreateThread::SkipAudioHeader(HANDLE hFile)
 	}
 
 	while(1){
-		if(!ReadFile(hFile,&ch,sizeof(ch),&read,NULL)){
+		read = 0;
+		if(!ReadFile(hFile,&ch,sizeof(ch),&read,NULL) || read != sizeof(ch)){
 			return false;
 		}
 		if(ch.chunk_id == 'atad'){
 			break;
 		}
-		SetFilePointer(hFile,ch.chunk_size,NULL,FILE_CURRENT);
+		DWORD skip = ch.chunk_size + (ch.chunk_size & 1);
+		if(SetFilePointer(hFile,skip,NULL,FILE_CURRENT) == INVALID_SET_FILE_POINTER){
+			return false;
+		}
 	}
 
 	return true;
