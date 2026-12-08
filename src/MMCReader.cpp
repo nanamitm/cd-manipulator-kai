@@ -574,7 +574,9 @@ bool CMMCReader::SetErrorCorrectMode(bool CorrectFlag)
 				BYTE WriteData[256];
 				BYTE PageLen;
 
+				if(DataPoint + 2 > 256) return false;
 				PageLen = Buffer[DataPoint+1]+2;
+				if(PageLen > 240 || DataPoint + PageLen > 256) return false;
 				memset(WriteData,0,16);
 				memcpy(WriteData+16,Buffer + DataPoint,PageLen);
 
@@ -612,7 +614,9 @@ bool CMMCReader::SetErrorCorrectMode(bool CorrectFlag)
 				BYTE WriteData[256];
 				BYTE PageLen;
 
+				if(DataPoint + 2 > 256) return false;
 				PageLen = Buffer[DataPoint+1]+2;
+				if(PageLen > 240 || DataPoint + PageLen > 256) return false;
 				memset(WriteData,0,16);
 				memcpy(WriteData+16,Buffer + DataPoint,PageLen);
 
@@ -639,7 +643,9 @@ bool CMMCReader::SetErrorCorrectMode(bool CorrectFlag)
 					BYTE WriteData[256];
 					BYTE PageLen;
 
+					if(DataPoint + 2 > 256) return false;
 					PageLen = Buffer[DataPoint+1]+2;
+					if(PageLen > 240 || DataPoint + PageLen > 256) return false;
 					memset(WriteData,0,16);
 					memcpy(WriteData+16,Buffer + DataPoint,PageLen);
 
