@@ -281,6 +281,7 @@ DWORD CWriteThread::WriteImage(void)
 	}
 
 	if(m_StopFlag){
+		m_CD->AbortWriting();
 		return 0;
 	}
 
@@ -341,7 +342,7 @@ DWORD CWriteThread::WriteImageSubMS(void)
 
 	ret = 1;
 	hImg = CreateFile(m_SubMS.m_ImgFileName,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
-	if(!hImg){
+	if(hImg == INVALID_HANDLE_VALUE){
 		Dlg->m_Message = MSG(43);
 		m_LogWnd->AddMessage(LOG_ERROR,MSG(43));
 		PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
@@ -349,7 +350,7 @@ DWORD CWriteThread::WriteImageSubMS(void)
 	}
 	size = GetFileSize(hImg,NULL) / 2352;
 	hSub = CreateFile(m_SubMS.m_SubFileName,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
-	if(!hSub){
+	if(hSub == INVALID_HANDLE_VALUE){
 		Dlg->m_Message = MSG(43);
 		m_LogWnd->AddMessage(LOG_ERROR,MSG(43));
 		PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
@@ -599,7 +600,7 @@ DWORD CWriteThread::WriteImageSubMS(void)
 
 	CloseHandle(hSub);
 	CloseHandle(hImg);
-	if(hPre){
+	if(hPre != INVALID_HANDLE_VALUE){
 		CloseHandle(hPre);
 	}
 
@@ -684,6 +685,7 @@ DWORD CWriteThread::WriteImageSubSS(void)
 	for(i=0;i<m_CD->GetImageFrames();i++){
 		ReadFile(hFile,Buffer,2352,&read,NULL);
 		if(m_StopFlag){
+			CloseHandle(hFile);
 			return 0;
 		}
 		if(!m_CD->WriteRaw(Buffer)){
@@ -854,6 +856,7 @@ DWORD CWriteThread::Mastering(void)
 	}
 
 	if(m_StopFlag){
+		m_CD->AbortWriting();
 		return 0;
 	}
 
@@ -1068,6 +1071,7 @@ DWORD CWriteThread::MasteringSub(void)
 						PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
 					}
 				}
+				CloseHandle(hFileRead);
 			} else if(tt == "MODE1/2352" || tt == "MODE2/2352"){
 				HANDLE hFileRead;
 				CString FileName;
@@ -1100,6 +1104,7 @@ DWORD CWriteThread::MasteringSub(void)
 						PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
 					}
 				}
+				CloseHandle(hFileRead);
 			}
 			if(m_StopFlag){
 				break;
@@ -1145,6 +1150,7 @@ DWORD CWriteThread::MasteringSub(void)
 							Dlg->m_Message = MSG(44);
 							m_LogWnd->AddMessage(LOG_ERROR,MSG(44));
 							PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+							CloseHandle(hFileRead);
 							return 0;
 						}
 						CurrentFrames++;
@@ -1160,6 +1166,7 @@ DWORD CWriteThread::MasteringSub(void)
 							Dlg->m_Message = MSG(44);
 							m_LogWnd->AddMessage(LOG_ERROR,MSG(44));
 							PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+							CloseHandle(hFileRead);
 							return 0;
 						}
 						CurrentFrames++;
@@ -1176,7 +1183,9 @@ DWORD CWriteThread::MasteringSub(void)
 			} else {
 				m_LogWnd->AddMessage(LOG_INFO,FileName);
 			}
-			CloseHandle(hFileRead);
+			if(hFileRead != INVALID_HANDLE_VALUE){
+				CloseHandle(hFileRead);
+			}
 			PrevTrackType = TrackType;
 		}
 		if(m_StopFlag){
@@ -1254,8 +1263,16 @@ bool CWriteThread::CreateCueSheet(CString &CueSheet)
 				CString cs;
 				cs = m_List->GetItemText(i,2);
 				hFile = CreateFile(cs,0,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+				if(hFile == INVALID_HANDLE_VALUE){
+					m_LogWnd->AddMessage(LOG_ERROR,MSG(43));
+					return false;
+				}
 				FileSize = GetFileSize(hFile,NULL);
 				CloseHandle(hFile);
+				if(FileSize == INVALID_FILE_SIZE){
+					m_LogWnd->AddMessage(LOG_ERROR,MSG(43));
+					return false;
+				}
 				if(tt == "MODE1/2048"){
 					cs.Format("  TRACK 01 MODE1/2352\n");
 					lba += FileSize / 2048;
@@ -1339,13 +1356,17 @@ bool CWriteThread::SkipAudioHeader(HANDLE hFile)
 	}
 
 	while(1){
-		if(!ReadFile(hFile,&ch,sizeof(ch),&read,NULL)){
+		read = 0;
+		if(!ReadFile(hFile,&ch,sizeof(ch),&read,NULL) || read != sizeof(ch)){
 			return false;
 		}
 		if(ch.chunk_id == 'atad'){
 			break;
 		}
-		SetFilePointer(hFile,ch.chunk_size,NULL,FILE_CURRENT);
+		DWORD skip = ch.chunk_size + (ch.chunk_size & 1);
+		if(SetFilePointer(hFile,skip,NULL,FILE_CURRENT) == INVALID_SET_FILE_POINTER){
+			return false;
+		}
 	}
 
 	return true;
@@ -1381,7 +1402,7 @@ int CWriteThread::DetectCommand(void)
 		m_LogWnd->AddMessage(LOG_NORMAL,MSG(59));
 		Dlg->m_RawFlag = MSG(56);
 		PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
-		return WRITEMODE_RAW_16;
+		return WRITEMODE_2048;
 	}
 
 	return -1;

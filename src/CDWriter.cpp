@@ -45,7 +45,8 @@ bool CCDWriter::ParseCueSheetFile(LPCSTR FileName)
 	DWORD read;
 
 	//   split dir name
-	strcpy(Path,FileName);
+	strncpy(Path,FileName,sizeof(Path)-1);
+	Path[sizeof(Path)-1] = '\0';
 	q = Path;
 	p = Path;
 	while(*q != '\0'){
@@ -63,19 +64,25 @@ bool CCDWriter::ParseCueSheetFile(LPCSTR FileName)
 	}
 
 	FileSize = GetFileSize(hFile,NULL);
+	if(FileSize == INVALID_FILE_SIZE){
+		CloseHandle(hFile);
+		m_ErrorMessage.Format(MSG(1));
+		return false;
+	}
 	p = new char[FileSize+1];
 
+	read = 0;
 	ReadFile(hFile,p,FileSize,&read,NULL);
-	p[FileSize] = '\0';
+	p[read] = '\0';
 	CloseHandle(hFile);
 
 
 	if(!m_CueSheetParser.Parse(p,Path,0)){
 		m_ErrorMessage.Format(MSG(2),m_CueSheetParser.GetErrorMessage());
-		delete p;
+		delete[] p;
 		return false;
 	}
-	delete p;
+	delete[] p;
 
 	return true;
 }
@@ -120,7 +127,10 @@ bool CCDWriter::StartWriting(bool ModeMS)
 				m_ErrorMessage = "Failed to read track info.";
 				return false;
 			}
-			m_MMCWriter.SetCueSheet(m_CueSheetParser.GetMMCCueSheet(),m_CueSheetParser.GetEntryCount());
+			if(!m_MMCWriter.SetCueSheet(m_CueSheetParser.GetMMCCueSheet(),m_CueSheetParser.GetEntryCount())){
+				m_ErrorMessage = "Failed to set cue sheet.";
+				return false;
+			}
 		}
 	}
 
