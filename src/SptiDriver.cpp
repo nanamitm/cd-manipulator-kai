@@ -19,8 +19,7 @@ static DWORD WINAPI SptiThread(LPVOID Thread)
 
 	while(1){
 		WaitForSingleObject(spti->m_hCommandEvent,INFINITE);
-		ResetEvent(spti->m_hCommandEvent);
-		if(spti->m_ExitFlag){
+		if(InterlockedCompareExchange(&spti->m_ExitFlag, 0, 0) != 0){
 			break;
 		}
 		CommandLength = sizeof(SCSI_PASS_THROUGH_DIRECT_WITH_BUFFER);
@@ -36,39 +35,45 @@ static DWORD WINAPI SptiThread(LPVOID Thread)
 CSptiDriver::CSptiDriver()
 {
 	m_DeviceCount = 0;
+	m_CurrentDevice = -1;
 	m_hDevice = INVALID_HANDLE_VALUE;
 	m_hWaitEvent = CreateEvent(NULL,TRUE,FALSE,NULL);
-	m_hCommandEvent = CreateEvent(NULL,TRUE,FALSE,NULL);
-	m_ExitFlag = false;
+	m_hCommandEvent = CreateEvent(NULL,FALSE,FALSE,NULL);
+	m_ExitFlag = 0;
+	m_hThread = NULL;
 
-	m_hThread = CreateThread(NULL,0,SptiThread,this,0,&m_ThreadID);
-	if(m_hThread == INVALID_HANDLE_VALUE){
-		return;
+	if(m_hWaitEvent != NULL && m_hCommandEvent != NULL){
+		m_hThread = CreateThread(NULL,0,SptiThread,this,0,&m_ThreadID);
+		if(m_hThread != NULL){
+			SetThreadPriority(m_hThread,THREAD_PRIORITY_NORMAL);
+		}
 	}
-	SetThreadPriority(m_hThread,THREAD_PRIORITY_NORMAL);
 	Initialize();
 }
 
 CSptiDriver::~CSptiDriver()
 {
-	if(m_hThread != INVALID_HANDLE_VALUE){
-		m_ExitFlag = true;
-		SetEvent(m_hCommandEvent);
+	if(m_hThread != NULL){
+		InterlockedExchange(&m_ExitFlag, 1);
+		if(m_hCommandEvent != NULL){
+			SetEvent(m_hCommandEvent);
+		}
 		WaitForSingleObject(m_hThread,INFINITE);
 		CloseHandle(m_hThread);
+		m_hThread = NULL;
 	}
 
 	if(m_hDevice != INVALID_HANDLE_VALUE){
 		CloseHandle(m_hDevice);
 		m_hDevice = INVALID_HANDLE_VALUE;
 	}
-	if(m_hWaitEvent != INVALID_HANDLE_VALUE){
+	if(m_hWaitEvent != NULL){
 		CloseHandle(m_hWaitEvent);
-		m_hWaitEvent = INVALID_HANDLE_VALUE;
+		m_hWaitEvent = NULL;
 	}
-	if(m_hCommandEvent != INVALID_HANDLE_VALUE){
+	if(m_hCommandEvent != NULL){
 		CloseHandle(m_hCommandEvent);
-		m_hCommandEvent = INVALID_HANDLE_VALUE;
+		m_hCommandEvent = NULL;
 	}
 }
 
@@ -78,7 +83,7 @@ void CSptiDriver::Initialize()
 	CString cs;
 
 	m_DeviceCount = 0;
-	for(i=0;i<27;i++){
+	for(i=0;i<26;i++){
 		cs.Format("%c:\\",i+'A');
 		if(GetDriveType(cs) == DRIVE_CDROM){
 			m_Address[m_DeviceCount] = (char)(i+'A');
@@ -118,6 +123,12 @@ void CSptiDriver::Execute(SRB_ExecSCSICmd &cmd, DWORD timeout, DWORD* readError)
 	DWORD BytesReturned;
 	DWORD CommandLength;
 	BOOL Status;
+
+	cmd.SRB_Status = 0;
+	if(m_hDevice == INVALID_HANDLE_VALUE){
+		if(readError) *readError = ERROR_INVALID_HANDLE;
+		return;
+	}
 
 	//   ‚¨‚Ü‚¶‚È‚¢“I
 	memset(&m_SptiCmd,0,sizeof(SCSI_PASS_THROUGH_DIRECT_WITH_BUFFER));
@@ -249,14 +260,21 @@ void CSptiDriver::SetDevice(int DeviceNo)
 {
 	//   OK
 	CString cs;
-	if(DeviceNo >= m_DeviceCount){
-		DeviceNo = m_DeviceCount-1;
-	}
-	m_CurrentDevice = DeviceNo;
 	if(m_hDevice != INVALID_HANDLE_VALUE){
 		CloseHandle(m_hDevice);
 		m_hDevice = INVALID_HANDLE_VALUE;
 	}
+	if(m_DeviceCount <= 0){
+		m_CurrentDevice = -1;
+		return;
+	}
+	if(DeviceNo < 0){
+		DeviceNo = 0;
+	}
+	if(DeviceNo >= m_DeviceCount){
+		DeviceNo = m_DeviceCount-1;
+	}
+	m_CurrentDevice = DeviceNo;
 	cs.Format("\\\\.\\%c:",m_Address[m_CurrentDevice]);
 	m_hDevice = CreateFile(cs,GENERIC_READ | GENERIC_WRITE,FILE_SHARE_READ,NULL,OPEN_EXISTING,0,NULL);
 }
@@ -306,7 +324,11 @@ void CSptiDriver::GetDeviceString(CString & Vendor, CString & Product, CString &
 		Vendor = "-";
 	}
 
-	BusAddress.Format("%c:",m_Address[m_CurrentDevice]);
+	if(m_CurrentDevice >= 0 && m_CurrentDevice < m_DeviceCount){
+		BusAddress.Format("%c:",m_Address[m_CurrentDevice]);
+	} else {
+		BusAddress = "-";
+	}
 }
 
 int CSptiDriver::GetCurrentDevice(void)

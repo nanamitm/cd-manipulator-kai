@@ -216,6 +216,13 @@ int CAspiDriver::GetDeviceCount(void)
 
 void CAspiDriver::SetDevice(int DeviceNo)
 {
+	if(m_DeviceCount <= 0){
+		m_CurrentDevice = -1;
+		return;
+	}
+	if(DeviceNo < 0){
+		DeviceNo = 0;
+	}
 	if(DeviceNo >= m_DeviceCount){
 		DeviceNo = m_DeviceCount-1;
 	}

@@ -81,7 +81,7 @@ public:
 	HANDLE m_hDevice;
 	SCSI_PASS_THROUGH_DIRECT_WITH_BUFFER m_SptiCmd;
 	BOOL m_Status;
-	bool m_ExitFlag;
+	volatile LONG m_ExitFlag;
 	HANDLE m_hWaitEvent;
 	HANDLE m_hCommandEvent;
 
