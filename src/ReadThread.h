@@ -79,7 +79,7 @@ protected:
 	DWORD GetTime(void);
 	void DetectReadCommand(void);
 	DWORD BurstErrorScan(DWORD StartLBA, DWORD EndLBA, int TrackType, int TrackMode);
-	DWORD BurstErrorScanMS(DWORD StartLBA, DWORD EndLBA, int TrackType, int TrackMode, BYTE *PQ, int ReadingMethod);
+	DWORD BurstErrorScanMS(DWORD StartLBA, DWORD EndLBA, int TrackType, int TrackMode, BYTE *PQ, int ReadingMethod, DWORD &SubCodeCount);
 	void CreateCCD(BYTE * LeadInMode,BYTE ISRC[100][12]);
 	void CalcSubQCRC(BYTE * SubQ);
 	int ReadAlphaSession(DWORD lbaStart, DWORD lbaEnd, BYTE &LeadInMode, int ReadingMethod);

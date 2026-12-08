@@ -138,11 +138,12 @@ void CSubQThread::AnalyzeSubQ(void)
 			} else {
 				RetFlag = AnalyzeMethod2(StartLBA,EndLBA,SessionNo);
 			}
-			Toc->m_Track[m_PrevTr-1].m_EndMSF = EndLBA;
-
 			if(RetFlag == false){
 				m_Error = true;
 				break;
+			}
+			if(m_PrevTr >= 1 && m_PrevTr <= 99){
+				Toc->m_Track[m_PrevTr-1].m_EndMSF = EndLBA;
 			}
 		}
 		if(Toc->m_Track[Track].m_Session != SessionNo && Track < Toc->m_LastTrack){
@@ -442,6 +443,7 @@ void CSubQThread::EntryToc(BYTE Track, BYTE Idx, BYTE Minute, BYTE Second, BYTE 
 		TableOfContents *toc;
 		toc = m_CD->GetTOC();
 
+		if(Track < 1 || Track > 99) return;
 		toc->m_Track[Track-1].m_TrackNo = Track;
 		toc->m_Track[Track-1].m_TrackType = TrackType;
 		if(TrackType == TRACKTYPE_AUDIO){
@@ -469,7 +471,7 @@ void CSubQThread::EntryToc(BYTE Track, BYTE Idx, BYTE Minute, BYTE Second, BYTE 
 
 		Dlg->m_Message.Format(MSG(132),SessionNo,Track);
 		PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
-	} else if(Track > 1){
+	} else if(Track > 1 && Track <= 99){
 		TableOfContents *toc;
 		toc = m_CD->GetTOC();
 
@@ -486,7 +488,7 @@ void CSubQThread::TestDescribeMode(void)
 	MSFAddress msf;
 	BYTE i;
 
-	Sub = Buffer + 2352;
+	Sub = Buffer + 2352 + 12;
 	m_DescribeMode = 0;
 
 	for(i=10;i<20;i++){

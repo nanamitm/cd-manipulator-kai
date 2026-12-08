@@ -73,6 +73,7 @@ DWORD CReadThread::ReadDiscMS(void)
 			m_LogWnd->AddMessage(LOG_ERROR,cs);
 			Dlg->m_Message = cs;
 			PostMessage(Dlg->m_hWnd,WM_COMMAND,ID_UPDATE_DIALOG,0);
+			m_ImageFile.Close();
 			return 0;
 		}
 		TransBCD = false;
@@ -174,7 +175,7 @@ DWORD CReadThread::ReadDiscMS(void)
 bool CReadThread::ReadSession(MSFAddress Start, MSFAddress End, int SessionNo, BYTE &LeadInMode,BYTE ISRC[100][12],int ReadingMethod)
 {
 	BYTE SyncBlock[12] = {0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00};
-	BYTE PQ[24];
+	BYTE PQ[24] = {0};
 	LPCSTR MethodStr[6] = {"Raw+96","Raw+96 MSF","CDDA+96","Raw+16","Raw+16 MSF","CDDA+16"};
 	CReadProgressDialog *Dlg = (CReadProgressDialog*)m_ParentWnd;
 	DWORD lba,lbaStart,lbaEnd;
@@ -421,7 +422,7 @@ bool CReadThread::ReadSession(MSFAddress Start, MSFAddress End, int SessionNo, B
 				}
 			} else if((Buffer[2352+12] & 0x0f) == 3){
 				//   International Standard Recording Code (ISRC) data
-				if(ISRC[TrackNo - 1][0] == 0){
+				if(TrackNo >= 1 && TrackNo <= 99 && ISRC[TrackNo - 1][0] == 0){
 					int i;
 					BYTE *p,*isrc = ISRC[TrackNo - 1];
 
@@ -488,6 +489,7 @@ bool CReadThread::ReadSession(MSFAddress Start, MSFAddress End, int SessionNo, B
 			p[9] = (m.Frame  / 10 * 16) | (m.Frame  % 10);
 
 			CalcSubQCRC(p);
+			memcpy(PQ,Sub,24);
 
 			cs.Format("%02d:%02d.%02d(%6ld) %s",msf.Minute,msf.Second,msf.Frame,lba,MSG(109));
 			m_LogWnd->AddMessage(LOG_WARNING,cs);
@@ -508,9 +510,9 @@ bool CReadThread::ReadSession(MSFAddress Start, MSFAddress End, int SessionNo, B
 				DWORD ErrorStart;
 				ErrorStart = lba;
 				if(TrackMode == 0){
-					lba = BurstErrorScanMS(lba,End.GetByLBA(),TRACKTYPE_DATA,TrackMode,PQ,ReadingMethod);
+					lba = BurstErrorScanMS(lba,End.GetByLBA(),TRACKTYPE_AUDIO,TrackMode,PQ,ReadingMethod,SubCodeCount);
 				} else {
-					lba = BurstErrorScanMS(lba,End.GetByLBA(),TRACKTYPE_AUDIO,TrackMode,PQ,ReadingMethod);
+					lba = BurstErrorScanMS(lba,End.GetByLBA(),TRACKTYPE_DATA,TrackMode,PQ,ReadingMethod,SubCodeCount);
 				}
 				m_ErrorCount += lba - ErrorStart;
 				BurstErrorCount = 0;
@@ -553,7 +555,7 @@ bool CReadThread::ReadSession(MSFAddress Start, MSFAddress End, int SessionNo, B
 	return true;
 }
 
-DWORD CReadThread::BurstErrorScanMS(DWORD StartLBA, DWORD EndLBA, int TrackType,int TrackMode,BYTE *PQ, int ReadingMethod)
+DWORD CReadThread::BurstErrorScanMS(DWORD StartLBA, DWORD EndLBA, int TrackType,int TrackMode,BYTE *PQ, int ReadingMethod, DWORD &SubCodeCount)
 {
 	CString cs;
 	bool RetFlag;
@@ -577,37 +579,39 @@ DWORD CReadThread::BurstErrorScanMS(DWORD StartLBA, DWORD EndLBA, int TrackType,
 	cs.Format("%s:%02d:%02d.%02d(%d)",MSG(114),msf.Minute,msf.Second,msf.Frame,StartLBA+1);
 	m_LogWnd->AddMessage(LOG_WARNING,cs);
 
+	DWORD skipStep = (theSetting.m_BurstErrorSkip > 0) ? (DWORD)theSetting.m_BurstErrorSkip : 1;
 	//   scan burst error area
 	lba = StartLBA+1;
 	RetFlag = false;
-	while(!RetFlag){
-		msf = lba + theSetting.m_BurstErrorSkip;
+	while(!RetFlag && lba < EndLBA){
+		DWORD nextLba = (EndLBA - lba > skipStep) ? (lba + skipStep) : EndLBA;
+		msf = nextLba;
 		RetFlag = m_CD->ReadRawSub(msf,Buffer,ReadingMethod);
+		lba = nextLba;
 		if(RetFlag){
 			break;
 		} else {
 			cs.Format("%s:%02d:%02d.%02d(%d)",MSG(115),msf.Minute,msf.Second,msf.Frame,msf.GetByLBA());
 			m_LogWnd->AddMessage(LOG_INFO,cs);
 		}
-		lba += theSetting.m_BurstErrorSkip;
 		if(m_StopFlag){
 			return StartLBA;
 		}
 	}
 
 	//   scan burst error tail
-	RetFlag = true;
 	blba = lba;
-	lba--;
-	while(RetFlag){
-		msf = lba;
-		RetFlag = m_CD->ReadRawSub(msf,Buffer,ReadingMethod);
-		if(!RetFlag){
-			break;
-		}
-		lba--;
-		if(m_StopFlag){
-			return StartLBA;
+	if(RetFlag && lba > StartLBA + 1){
+		while(RetFlag && lba > StartLBA + 1){
+			lba--;
+			msf = lba;
+			RetFlag = m_CD->ReadRawSub(msf,Buffer,ReadingMethod);
+			if(!RetFlag){
+				break;
+			}
+			if(m_StopFlag){
+				return StartLBA;
+			}
 		}
 	}
 	msf = lba;
@@ -672,7 +676,11 @@ DWORD CReadThread::BurstErrorScanMS(DWORD StartLBA, DWORD EndLBA, int TrackType,
 				p[9] = (m.Frame  / 10 * 16) | (m.Frame  % 10);
 
 				CalcSubQCRC(p);
-				m_ImageFile.WriteSub(Sub);
+				memcpy(PQ,Sub,24);
+				if(SubCodeCount > 0){
+					m_ImageFile.WriteSub(Sub);
+					SubCodeCount--;
+				}
 			}
 			m_ImageFile.Write(Buffer);
 		}
@@ -722,6 +730,7 @@ void CReadThread::EntryToc(BYTE Track, BYTE Idx, BYTE Minute, BYTE Second, BYTE 
 	m_LogWnd->AddMessage(LOG_INFO,cs);
 
 	if(Idx == 1){		//   set track position
+		if(Track < 1 || Track > 99) return;
 		TableOfContents *toc;
 		toc = m_CD->GetTOC();
 
@@ -749,7 +758,7 @@ void CReadThread::EntryToc(BYTE Track, BYTE Idx, BYTE Minute, BYTE Second, BYTE 
 		toc->m_Track[Track-1].m_MSF.Second = Second;
 		toc->m_Track[Track-1].m_MSF.Frame = Frame;
 
-	} else if(Track > 1){
+	} else if(Track > 1 && Track <= 99){
 		TableOfContents *toc;
 		toc = m_CD->GetTOC();
 

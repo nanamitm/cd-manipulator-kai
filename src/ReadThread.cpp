@@ -163,7 +163,7 @@ DWORD CReadThread::ReadTrack(void)
 			}
 
 			if(!m_ImageFile.Open(FileName,FileType)){
-				cs.Format(MSG(100),m_ImgFileName);
+				cs.Format(MSG(100),(LPCSTR)FileName);
 				m_LogWnd->AddMessage(LOG_ERROR,cs);
 			} else {
 				if(Toc->m_Track[track].m_TrackType == TRACKTYPE_AUDIO){
@@ -179,8 +179,11 @@ DWORD CReadThread::ReadTrack(void)
 				cs.Format(MSG(105),FileName);
 				m_LogWnd->AddMessage(LOG_INFO,cs);
 
-				ReadCD(Toc->m_Track[track].m_MSF,Toc->m_Track[track].m_EndMSF,Toc->m_Track[track].m_TrackType);
+				bool readOk = ReadCD(Toc->m_Track[track].m_MSF,Toc->m_Track[track].m_EndMSF,Toc->m_Track[track].m_TrackType);
 				m_ImageFile.Close();
+				if(!readOk){
+					return 0;
+				}
 				if(m_StopFlag){
 					break;
 				}
@@ -214,6 +217,8 @@ CReadThread::CReadThread(void)
 	m_LogWnd = NULL;
 	m_ParentWnd = NULL;
 	m_CDTextLength = 0;
+	m_ImgFileName = NULL;
+	m_CueFileName = NULL;
 }
 
 CReadThread::~CReadThread(void)
@@ -309,64 +314,61 @@ void CReadThread::CreateCueSheet(void)
 
 void CReadThread::CreateFileName(void)
 {
-	char Buffer[1024];
-	BYTE *p;
-	BYTE *q;
-
-	p = (BYTE*)((LPCSTR)m_FileName);
-	while(*p != '\0'){
-		if(*p == '\\'){
-			break;
-		}
-		p++;
-	}
-
-	if(*p == '\\'){
-		lstrcpy(Buffer,m_FileName);
+	CString basePath;
+	if(m_FileName.Find('\\') >= 0){
+		basePath = m_FileName;
 	} else {
-		lstrcpy(Buffer,".\\");
-		lstrcat(Buffer,m_FileName);
+		basePath = ".\\" + m_FileName;
 	}
 
 	//   create CDM toc file name
-	m_CCDPath = Buffer;
+	m_CCDPath = basePath;
 
 	//   create base file name
-	p = (BYTE*)Buffer + lstrlen(Buffer);
-	while(*p != '.' && p > (BYTE*)Buffer){
-		p--;
-	}
-	if(*p == '.'){
-		*p = '\0';
+	int dotPos = basePath.ReverseFind('.');
+	int slashPos = basePath.ReverseFind('\\');
+	if(dotPos > slashPos){
+		basePath = basePath.Left(dotPos);
 	}
 
 	//   create cue file name
-	m_CuePath.Format("%s.cue",Buffer);
-
-	q = (BYTE*)((LPCSTR)m_CuePath);
-	while(*q != '\0'){
-		if((*q >= 0x80 && *q <= 0x9f) || *q > 0xe0){
+	m_CuePath.Format("%s.cue",(LPCSTR)basePath);
+	m_CueFileName = (LPCSTR)m_CuePath;
+	{
+		const BYTE *q = (const BYTE*)((LPCSTR)m_CuePath);
+		while(*q != '\0'){
+			if((*q >= 0x80 && *q <= 0x9f) || *q >= 0xe0){
+				if(q[1] == '\0') break;
+				q += 2;
+				continue;
+			}
+			if(*q == '\\'){
+				m_CueFileName = (LPCSTR)(q+1);
+			}
 			q++;
-		} else if(*q == '\\'){
-			m_CueFileName = (LPCSTR)(q+1);
 		}
-		q++;
 	}
 
 	//   create image file name
-	m_ImgPath.Format("%s.img",Buffer);
-	q = (BYTE*)((LPCSTR)(m_ImgPath));
-	while(*q != '\0'){
-		if((*q >= 0x80 && *q <= 0x9f) || *q > 0xe0){
+	m_ImgPath.Format("%s.img",(LPCSTR)basePath);
+	m_ImgFileName = (LPCSTR)m_ImgPath;
+	{
+		const BYTE *q = (const BYTE*)((LPCSTR)m_ImgPath);
+		while(*q != '\0'){
+			if((*q >= 0x80 && *q <= 0x9f) || *q >= 0xe0){
+				if(q[1] == '\0') break;
+				q += 2;
+				continue;
+			}
+			if(*q == '\\'){
+				m_ImgFileName = (LPCSTR)(q+1);
+			}
 			q++;
-		} else if(*q == '\\'){
-			m_ImgFileName = LPCSTR(q+1);
 		}
-		q++;
 	}
 
 	//   create subcode file name
-	m_SubPath.Format("%s.sub",Buffer);
+	m_SubPath.Format("%s.sub",(LPCSTR)basePath);
 
 	//   create pregap file name
 	m_PREPath.Format("%s.pre",Buffer);

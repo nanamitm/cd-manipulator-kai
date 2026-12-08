@@ -159,11 +159,13 @@ DWORD CReadThread::BurstErrorScan(DWORD StartLBA, DWORD EndLBA, int TrackType,in
 	cs.Format("%s:%02d:%02d.%02d(%d)",MSG(114),msf.Minute,msf.Second,msf.Frame,StartLBA+1);
 	m_LogWnd->AddMessage(LOG_WARNING,cs);
 
+	DWORD skipStep = (theSetting.m_BurstErrorSkip > 0) ? (DWORD)theSetting.m_BurstErrorSkip : 1;
 	//   scan burst error area
 	lba = StartLBA+1;
 	RetFlag = false;
-	while(!RetFlag){
-		msf = lba + theSetting.m_BurstErrorSkip;
+	while(!RetFlag && lba < EndLBA){
+		DWORD nextLba = (EndLBA - lba > skipStep) ? (lba + skipStep) : EndLBA;
+		msf = nextLba;
 		if(TrackType == TRACKTYPE_DATA){
 			RetFlag = m_CD->ReadCDRaw(msf,Buffer);
 		} else {
@@ -173,48 +175,53 @@ DWORD CReadThread::BurstErrorScan(DWORD StartLBA, DWORD EndLBA, int TrackType,in
 			cs.Format("%s:%02d:%02d.%02d(%d)",MSG(115),msf.Minute,msf.Second,msf.Frame,msf.GetByLBA());
 			m_LogWnd->AddMessage(LOG_INFO,cs);
 		}
-		lba += theSetting.m_BurstErrorSkip;
+		lba = nextLba;
 		if(m_StopFlag){
 			return StartLBA;
 		}
 	}
 
 	//   fast back
-	RetFlag = true;
-	lba--;
-	while(RetFlag){
-		msf = lba;
-		if(TrackType == TRACKTYPE_DATA){
-			RetFlag = m_CD->ReadCDRaw(msf,Buffer);
-		} else {
-			RetFlag = m_CD->ReadCDAudio(msf,Buffer);
-		}
-		if(!RetFlag){
-			break;
-		}
-		lba-= 10;
-		if(m_StopFlag){
-			return StartLBA;
-		}
-	}
-
-	lba += 10;
-	//   scan burst error tail
-	RetFlag = true;
-	lba--;
-	while(RetFlag){
-		msf = lba;
-		if(TrackType == TRACKTYPE_DATA){
-			RetFlag = m_CD->ReadCDRaw(msf,Buffer);
-		} else {
-			RetFlag = m_CD->ReadCDAudio(msf,Buffer);
-		}
-		if(!RetFlag){
-			break;
-		}
+	if(RetFlag && lba > StartLBA + 1){
 		lba--;
-		if(m_StopFlag){
-			return StartLBA;
+		while(RetFlag && lba > StartLBA){
+			msf = lba;
+			if(TrackType == TRACKTYPE_DATA){
+				RetFlag = m_CD->ReadCDRaw(msf,Buffer);
+			} else {
+				RetFlag = m_CD->ReadCDAudio(msf,Buffer);
+			}
+			if(!RetFlag){
+				break;
+			}
+			if(lba <= StartLBA + 10){
+				lba = StartLBA;
+				break;
+			}
+			lba -= 10;
+			if(m_StopFlag){
+				return StartLBA;
+			}
+		}
+
+		lba += 10;
+		if(lba > EndLBA) lba = EndLBA;
+		//   scan burst error tail
+		RetFlag = true;
+		while(RetFlag && lba > StartLBA + 1){
+			lba--;
+			msf = lba;
+			if(TrackType == TRACKTYPE_DATA){
+				RetFlag = m_CD->ReadCDRaw(msf,Buffer);
+			} else {
+				RetFlag = m_CD->ReadCDAudio(msf,Buffer);
+			}
+			if(!RetFlag){
+				break;
+			}
+			if(m_StopFlag){
+				return StartLBA;
+			}
 		}
 	}
 	msf = lba;
