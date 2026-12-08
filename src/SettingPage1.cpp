@@ -123,7 +123,7 @@ void CSettingPage1::OnBnClickedAutosaveLog()
 void CSettingPage1::OnBnClickedBrowsLog()
 {
 	// TODO : ここにコントロール通知ハンドラ コードを追加します。
-	CFileDialog dlg(FALSE,".cue",NULL,OFN_HIDEREADONLY,MSG(126));
+	CFileDialog dlg(FALSE,".txt",NULL,OFN_HIDEREADONLY,MSG(126));
 
 	UpdateData(TRUE);
 

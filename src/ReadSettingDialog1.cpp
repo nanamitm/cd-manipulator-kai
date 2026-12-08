@@ -116,7 +116,9 @@ void CReadSettingDialog1::Save(void)
 {
 	UpdateData(TRUE);
 
-	theSetting.m_TestReadMode = (m_TestRead == TRUE) ? true:false;
+	if(!m_SettingAtCopy){
+		theSetting.m_TestReadMode = (m_TestRead == TRUE) ? true:false;
+	}
 
 	theSetting.m_FastErrorSkip = (m_FastErrorskip == TRUE) ? true:false;
 	theSetting.m_AnalyzeSubQ = (m_AnalyzeSubQ == TRUE) ? true:false;

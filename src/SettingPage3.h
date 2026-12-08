@@ -33,4 +33,7 @@ public:
 	afx_msg void OnBnClickedBrowsAspi();
 	afx_msg void OnBnClickedSetAspi();
 	afx_msg void OnBnClickedUseSpti();
+protected:
+	virtual void OnOK() {}
+	virtual void OnCancel() {}
 };

@@ -131,7 +131,7 @@ void CSettingPage3::OnBnClickedBrowsAspi()
 {
 	// TODO : ここにコントロール通知ハンドラ コードを追加します。
 	// TODO : ここにコントロール通知ハンドラ コードを追加します。
-	CFileDialog dlg(FALSE,".cue",NULL,OFN_HIDEREADONLY,MSG(125));
+	CFileDialog dlg(TRUE,".dll",NULL,OFN_HIDEREADONLY | OFN_FILEMUSTEXIST,MSG(125));
 
 	UpdateData(TRUE);
 

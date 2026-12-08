@@ -21,30 +21,20 @@ CSetting::CSetting(void)
 	m_BurstErrorSkip = 100;
 
 	{
-		LPSTR p;
-		int l,fg;
-		char Buffer[2048];
-
-		p = GetCommandLine();
-		fg = 0;
-		if(*p == '\"'){
-			p++;
-			fg = 1;
-		}
-		l = lstrlen(p);
-		if(l > 1){
-			lstrcpy(Buffer,p);
-			p = Buffer;
-			if(fg == 1){
-				while(*p != '\"') p++;
-			} else {
-				while(*p != '\0' && *p != ' ') p++;
+		char Buffer[MAX_PATH * 4];
+		DWORD len = GetModuleFileNameA(NULL, Buffer, sizeof(Buffer));
+		if(len > 0 && len < sizeof(Buffer)){
+			char *p = Buffer + len;
+			while(p > Buffer && *p != '\\'){
+				p--;
 			}
-			while(*p != '\\' && p > Buffer) p--;
-			*p = '\0';
-			lstrcat(Buffer,"\\");
+			if(*p == '\\'){
+				p[1] = '\0';
+			} else {
+				lstrcpy(Buffer, ".\\");
+			}
 		} else {
-			lstrcpy(Buffer,".\\");
+			lstrcpy(Buffer, ".\\");
 		}
 		m_Dir = Buffer;
 		m_SettingFile.Format("%sCdManipulator.ini",Buffer);
@@ -245,8 +235,10 @@ void CSetting::Save(void)
 	q = (BYTE*)((LPCSTR)(m_LangFile));
 	lf = NULL;
 	while(*q != '\0'){
-		if((*q >= 0x80 && *q <= 0x9f) || *q > 0xe0){
-			q++;
+		if((*q >= 0x80 && *q <= 0x9f) || *q >= 0xe0){
+			if(q[1] == '\0') break;
+			q += 2;
+			continue;
 		} else if(*q == '\\'){
 			lf = (LPCSTR)(q+1);
 		}

@@ -26,4 +26,7 @@ public:
 	virtual BOOL OnInitDialog();
 protected:
 	void SetLanguage(void);
+protected:
+	virtual void OnOK() {}
+	virtual void OnCancel() {}
 };

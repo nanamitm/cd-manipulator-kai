@@ -31,4 +31,7 @@ public:
 	afx_msg void OnBnClickedAutosaveLog();
 	afx_msg void OnBnClickedBrowsLog();
 	afx_msg void OnBnClickedBrowsTempfile();
+protected:
+	virtual void OnOK() {}
+	virtual void OnCancel() {}
 };

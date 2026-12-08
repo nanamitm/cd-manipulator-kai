@@ -28,4 +28,7 @@ public:
 	BOOL m_FastErrorskip;
 	BOOL m_AnalyzePregap;
 	CComboBox m_AudioSpeed;
+protected:
+	virtual void OnOK() {}
+	virtual void OnCancel() {}
 };

@@ -295,8 +295,7 @@ void CCDMDlg::OnBnClickedOk()
 
 void CCDMDlg::OnExit()
 {
-	// TODO : ここにコマンド ハンドラ コードを追加します。
-	EndDialog(0);
+	OnClose();
 }
 
 void CCDMDlg::OnViewVersion()
@@ -785,6 +784,15 @@ void CCDMDlg::InitializeButtons(void)
 
 			SkinDC.SelectObject(&bmp);
 
+			m_CreateImageBmp.DeleteObject();
+			m_WriteImageBmp.DeleteObject();
+			m_DuplicateBmp.DeleteObject();
+			m_ReadTrackBmp.DeleteObject();
+			m_MasteringBmp.DeleteObject();
+			m_SubQBmp.DeleteObject();
+			m_RecognizeBmp.DeleteObject();
+			m_ExitBmp.DeleteObject();
+
 			m_CreateImageBmp.CreateCompatibleBitmap(pDC,101,45);
 			m_WriteImageBmp.CreateCompatibleBitmap(pDC,101,45);
 			m_DuplicateBmp.CreateCompatibleBitmap(pDC,101,45);
@@ -818,6 +826,14 @@ void CCDMDlg::InitializeButtons(void)
 		}
 	}
 	if(!ExternalSkin){
+		m_CreateImageBmp.DeleteObject();
+		m_WriteImageBmp.DeleteObject();
+		m_DuplicateBmp.DeleteObject();
+		m_ReadTrackBmp.DeleteObject();
+		m_MasteringBmp.DeleteObject();
+		m_SubQBmp.DeleteObject();
+		m_RecognizeBmp.DeleteObject();
+		m_ExitBmp.DeleteObject();
 		m_CreateImageBmp.LoadBitmap(IDB_B_CREATE_IMAGE);
 		m_WriteImageBmp.LoadBitmap(IDB_B_WRITE_IMAGE);
 		m_DuplicateBmp.LoadBitmap(IDB_B_DUPLICATE);

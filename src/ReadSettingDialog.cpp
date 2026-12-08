@@ -106,16 +106,22 @@ void CReadSettingDialog::OnBnClickedOk()
 
 	{
 		char Buffer[1024],*p;
-		lstrcpy(Buffer,m_ImageName);
+		strncpy(Buffer,m_ImageName,sizeof(Buffer)-1);
+		Buffer[sizeof(Buffer)-1] = '\0';
 		p = Buffer + lstrlen(Buffer) - 1;
+		bool hasExt = false;
 		while(p >= Buffer){
 			if(*p == '.'){
 				*p = '\0';
+				hasExt = true;
+				break;
+			}
+			if(*p == '\\' || *p == '/'){
 				break;
 			}
 			p--;
 		}
-		if(p < Buffer){
+		if(!hasExt){
 			if(theSetting.m_ReadEngine == 1){
 				m_ImageName.Format("%s.cdm",Buffer);
 			} else {
