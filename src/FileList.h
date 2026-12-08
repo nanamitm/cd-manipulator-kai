@@ -11,7 +11,7 @@ public:
 	DWORD m_LBA;
 	DWORD m_No;
 	DWORD m_ParentNo;
-	int m_RecordSize;
+	int m_RecordSize[2];
 protected:
 	CFileList *m_Next;
 public:

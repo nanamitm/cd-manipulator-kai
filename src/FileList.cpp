@@ -5,6 +5,11 @@ CFileList::CFileList(void)
 {
 	m_Dir = NULL;
 	m_Next = NULL;
+	m_LBA = 0;
+	m_No = 0;
+	m_ParentNo = 0;
+	m_RecordSize[0] = 0;
+	m_RecordSize[1] = 0;
 }
 
 CFileList::~CFileList(void)
