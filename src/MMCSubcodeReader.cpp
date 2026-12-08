@@ -92,6 +92,7 @@ bool CMMCSubcodeReader::ReadRaw16(MSFAddress Address, BYTE * Buffer)
 
 bool CMMCSubcodeReader::ReadCD16(MSFAddress Address, BYTE * Buffer)
 {
+	if(m_Aspi == NULL)	return false;
 	SRB_ExecSCSICmd cmd;
 	DWORD lba;
 
@@ -152,6 +153,7 @@ bool CMMCSubcodeReader::ReadCD16(MSFAddress Address, BYTE * Buffer)
 
 bool CMMCSubcodeReader::ReadCDDA16(MSFAddress Address, BYTE * Buffer)
 {
+	if(m_Aspi == NULL)	return false;
 	SRB_ExecSCSICmd cmd;
 	DWORD lba;
 
@@ -275,6 +277,7 @@ bool CMMCSubcodeReader::ReadRaw96(MSFAddress Address, BYTE * Buffer)
 
 bool CMMCSubcodeReader::ReadCD96(MSFAddress Address, BYTE * Buffer)
 {
+	if(m_Aspi == NULL)	return false;
 	SRB_ExecSCSICmd cmd;
 	DWORD lba;
 
@@ -338,6 +341,7 @@ bool CMMCSubcodeReader::ReadCD96(MSFAddress Address, BYTE * Buffer)
 
 bool CMMCSubcodeReader::ReadCDDA96(MSFAddress Address, BYTE * Buffer)
 {
+	if(m_Aspi == NULL)	return false;
 	SRB_ExecSCSICmd cmd;
 	DWORD lba;
 

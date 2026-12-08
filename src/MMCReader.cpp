@@ -53,7 +53,13 @@ bool CMMCReader::ReadTOCFromSession(TableOfContents & Toc)
 		MSFAddress EndOfDisk;
 		BYTE PrevType;
 
-		InfoNum = ((Toc.m_RawTOC[0] * 0x100 + Toc.m_RawTOC[1]) - 2) / 11;
+		{
+			int rawLen = (Toc.m_RawTOC[0] * 0x100) + Toc.m_RawTOC[1];
+			InfoNum = (rawLen > 2) ? ((rawLen - 2) / 11) : 0;
+			if(InfoNum > 399){
+				InfoNum = 399;
+			}
+		}
 
 		MaxTrack = 0;
 		PrevType = 0xff;
@@ -61,7 +67,7 @@ bool CMMCReader::ReadTOCFromSession(TableOfContents & Toc)
 		SetEndFlag = 0;
 		for(i=0;i<InfoNum;i++){
 			TrackData = Toc.m_RawTOC + 11*i + 4;
-			if((TrackData[1] & 0xf0) == 0x10 && (TrackData[3] < 100)){	//   session info
+			if((TrackData[1] & 0xf0) == 0x10 && TrackData[3] >= 1 && TrackData[3] <= 99){	//   session info
 				track = TrackData[3] - 1;
 				if(MaxTrack < track){
 					MaxTrack = track;
@@ -72,7 +78,7 @@ bool CMMCReader::ReadTOCFromSession(TableOfContents & Toc)
 				Toc.m_Track[track].m_MSF.Frame  = TrackData[10];
 				Toc.m_Track[track].m_Session = TrackData[0];
 
-				if(SetEndFlag == 1){
+				if(SetEndFlag == 1 && track > 0){
 					Toc.m_Track[track-1].m_EndMSF = Toc.m_Track[track].m_MSF;
 				}
 
@@ -355,7 +361,7 @@ bool CMMCReader::ReadCD_Read10(MSFAddress Address, LPSTR Buffer)
 
 	cmd.SRB_BufLen = 2352;
 	cmd.SRB_BufPointer = (BYTE*)(Buffer);
-	cmd.SRB_CDBLen = 12;
+	cmd.SRB_CDBLen = 10;
 	cmd.SRB_Flags      = SRB_DIR_IN;
 	cmd.CDBByte[ 0] = 0x28;		//   READ 10
 //	cmd.CDBByte[ 1] = 0;
@@ -768,6 +774,7 @@ int CMMCReader::ReadCDText(BYTE * Buffer)
 	BYTE ReadBuffer[5000];
 
 	memset(&cmd,0,sizeof(cmd));
+	memset(ReadBuffer,0,sizeof(ReadBuffer));
 
 	cmd.SRB_Flags = SRB_DIR_IN;	// Set data in and notify flag
 
@@ -789,6 +796,14 @@ int CMMCReader::ReadCDText(BYTE * Buffer)
 		return 0;
 	}
 
-	memcpy(Buffer,ReadBuffer+4,(ReadBuffer[0] * 0x100) + ReadBuffer[1] - 2);
-	return (ReadBuffer[0] * 0x100) + ReadBuffer[1] - 2;
+	int dataLen = (ReadBuffer[0] * 0x100) + ReadBuffer[1];
+	if(dataLen <= 2){
+		return 0;
+	}
+	int copyLen = dataLen - 2;
+	if(copyLen > (int)sizeof(ReadBuffer) - 4){
+		copyLen = (int)sizeof(ReadBuffer) - 4;
+	}
+	memcpy(Buffer,ReadBuffer+4,copyLen);
+	return copyLen;
 }
