@@ -35,6 +35,18 @@ inline bool msf(const std::string& s, int& frames) {
     return sec < 60 && f < 75;
 }
 
+inline bool hasPathSeparatorCp932(const std::string& s) {
+    for (size_t i = 0; i < s.size(); ++i) {
+        const unsigned char c = static_cast<unsigned char>(s[i]);
+        if ((c >= 0x81 && c <= 0x9F) || (c >= 0xE0 && c <= 0xFC)) {
+            if (i + 1 < s.size()) ++i;
+            continue;
+        }
+        if (c == '\\' || c == '/' || c == ':') return true;
+    }
+    return false;
+}
+
 // Accept only a single BINARY file with explicit virtual PREGAPs.
 // Each INDEX 01 is independently checked against the live disc TOC.
 inline bool reference(std::istream& in, std::vector<Track>& tracks, std::string& bin) {
@@ -49,7 +61,7 @@ inline bool reference(std::istream& in, std::vector<Track>& tracks, std::string&
         if (key == "FILE") {
             if (!name.empty() || n != -1 || !(row >> std::ws) || row.get() != '"' ||
                 !std::getline(row, name, '"') || name.empty() ||
-                name.find_first_of("\\/:") != std::string::npos ||
+                hasPathSeparatorCp932(name) ||
                 !(row >> a) || a != "BINARY") return false;
         } else if (key == "TRACK") {
             if (name.empty() || (n >= 0 && !indexed) || ++n >= int(candidate.size()) ||

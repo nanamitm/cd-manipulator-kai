@@ -259,7 +259,7 @@ void CReadThread::VerifyRedump()
         theSetting.m_TestReadMode || m_StopFlag) return;
 
     auto* toc=m_CD->GetTOC();
-    if (toc->m_LastTrack<4 || toc->m_LastTrack>=99 || toc->m_Track[0].m_TrackType!=TRACKTYPE_DATA) return;
+    if (toc->m_LastTrack<5 || toc->m_LastTrack>=99 || toc->m_Track[0].m_TrackType!=TRACKTYPE_DATA) return;
     std::vector<int> starts;
     for (int i=0;i<=toc->m_LastTrack;++i) {
         if (i<toc->m_LastTrack && (toc->m_Track[i].m_Session!=1 ||
@@ -321,8 +321,17 @@ void CReadThread::VerifyRedump()
         const auto& track=tracks[i];
         const int at=track.start+offset;
         const int first=at/sectorBytes, last=(at+track.bytes+sectorBytes-1)/sectorBytes;
-        if (m_StopFlag || first<starts[1] || last>starts.back() ||
-            !readBytes(image,at,track.bytes,original)) break;
+        if (m_StopFlag) break;
+        if (first<starts[1] || last>starts.back()) {
+            line.Format("Redump: skipping track %02d reread (offset extends outside image range)",i+1);
+            m_LogWnd->AddMessage(LOG_WARNING,line);
+            break;
+        }
+        if (!readBytes(image,at,track.bytes,original)) {
+            line.Format("Redump: failed to read track %02d from image for verification",i+1);
+            m_LogWnd->AddMessage(LOG_WARNING,line);
+            break;
+        }
         line.Format("Redump: rereading audio track %02d",i+1);
         m_LogWnd->AddMessage(LOG_INFO,line);
         dlg->m_Message=line;
