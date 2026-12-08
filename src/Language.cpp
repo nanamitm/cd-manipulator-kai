@@ -72,17 +72,21 @@ void CLanguage::ReadLanguage(LPCSTR FileName)
 	char Buffer[1024];
 	FILE *fp;
 
-	for(i=0;i<STRING_COUNT;i++){
-		m_Str[i].Empty();
-	}
-	LoadKaiDefaults();
 	fp = fopen(FileName,"r");
 	if(fp == NULL){
+		//   keep the strings already loaded; only fill Kai texts on first load
+		if(m_KaiText[0].IsEmpty()){
+			LoadKaiDefaults();
+		}
 		_snprintf(Buffer,sizeof(Buffer)-1,"Can't read language file\nFile:'%s'",FileName);
 		Buffer[sizeof(Buffer)-1] = '\0';
 		MessageBox(NULL,Buffer,"Caution!!",MB_OK);
 		return;
 	}
+	for(i=0;i<STRING_COUNT;i++){
+		m_Str[i].Empty();
+	}
+	LoadKaiDefaults();
 	i = 0;
 	while(!feof(fp)){
 		Buffer[0] = '\0';
