@@ -45,8 +45,8 @@ DWORD CSubCodeGenerator::GenerateSub16(BYTE * Buffer)
 
 	//   check lead-out
 	Cue = m_CueSheet + m_CurrentEntry * 8;
-	if(Cue[1] == 0xaa){
-		//   lead-out section
+	if(Cue[1] == 0xaa || m_CurrentEntry + 1 >= m_CueEntryCount){
+		//   lead-out section or final entry
 	} else {
 		const BYTE *CueNext;
 		//   check increment entry
@@ -58,8 +58,8 @@ DWORD CSubCodeGenerator::GenerateSub16(BYTE * Buffer)
 			//   increment entry
 			m_CurrentEntry++;
 			Cue = m_CueSheet + m_CurrentEntry * 8;
-			CueNext = m_CueSheet + m_CurrentEntry * 8 + 8;
-			if(Cue[1] != 0 && Cue[2] == 0){
+			if(m_CurrentEntry + 1 < m_CueEntryCount && Cue[1] != 0 && Cue[2] == 0){
+				CueNext = m_CueSheet + m_CurrentEntry * 8 + 8;
 				m_RelativeLBA = (ToBin(CueNext[7]) + 75 * (ToBin(CueNext[6]) + 60 * ToBin(CueNext[5])))
 					- (ToBin(Cue[7]) + 75 * (ToBin(Cue[6]) + 60 * ToBin(Cue[5])));
 			} else {
@@ -156,9 +156,9 @@ void CSubCodeGenerator::CreateToc(void)
 	int i;
 	const BYTE *Cue;
 	BYTE *Toc;
-	BYTE LastTrack,LastTNO;
-	BYTE FirstADR,LastADR;
-	BYTE M,S,F;
+	BYTE LastTrack = 0, LastTNO = 0;
+	BYTE FirstADR = 0, LastADR = 0;
+	BYTE M = 0, S = 0, F = 0;
 
 	for(i=0;i<m_CueEntryCount;i++){
 		Cue = m_CueSheet + i * 8;
@@ -177,6 +177,10 @@ void CSubCodeGenerator::CreateToc(void)
 		}
 	}
 
+	if(LastTrack < 1 || LastTrack > 99){
+		m_TocCount = 0;
+		return;
+	}
 	//   set first track info
 	Toc = m_RawToc + 16 * LastTrack;
 	memset(Toc,0,16);
@@ -210,6 +214,7 @@ void CSubCodeGenerator::CreateToc(void)
 		if(Cue[2] == 1 && Cue[1] != 0xaa){
 			BYTE tno;
 			tno = ToBin(Cue[1]);
+			if(tno < 1 || tno > 99) continue;
 			Toc = m_RawToc + 16 * (tno -1);
 			memset(Toc,0,16);
 			Toc[ 0] = 0x01;		//   session no

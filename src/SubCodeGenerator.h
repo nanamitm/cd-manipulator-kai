@@ -14,7 +14,7 @@ protected:
 	int m_3Counter;
 	DWORD m_CurrentLBA;
 	DWORD m_RelativeLBA;
-	BYTE m_RawToc[100*16];
+	BYTE m_RawToc[102*16];
 	int m_TocCount;
 	int m_P_Count;
 	WORD m_SubcodeCRCTable[256];
