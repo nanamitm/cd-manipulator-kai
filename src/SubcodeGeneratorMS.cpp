@@ -42,16 +42,18 @@ bool CSubcodeGeneratorMS::ParseFile(LPCSTR FileName)
 	m_ErrorMessage = "";
 
 	//   create file name to .img & .sub
-	lstrcpy(Buffer,FileName);
-	p = Buffer + lstrlen(Buffer)-1;
+	strncpy(Buffer,FileName,sizeof(Buffer)-1);
+	Buffer[sizeof(Buffer)-1] = '\0';
+	p = Buffer + lstrlen(Buffer) - 1;
 	while(p >= Buffer){
 		if(*p == '.'){
+			*p = '\0';
+			break;
+		}
+		if(*p == '\\' || *p == '/'){
 			break;
 		}
 		p--;
-	}
-	if(*p == '.'){
-		*p = '\0';
 	}
 	m_ImgFileName.Format("%s.img",Buffer);
 	m_SubFileName.Format("%s.sub",Buffer);
@@ -91,6 +93,10 @@ bool CSubcodeGeneratorMS::ParseFile(LPCSTR FileName)
 	m_Scrambled = GetPrivateProfileInt("Disc","DataTracksScrambled",0,FileName);
 	m_CDTextLength = GetPrivateProfileInt("Disc","CDTextLength",0,FileName);
 	m_AbnormalImageSize = GetPrivateProfileInt("Disc","AbnormalImageSize",0,FileName);
+	if(m_EntryCount < 0 || m_EntryCount > 200 || m_SessionCount < 1 || m_SessionCount > 99){
+		m_ErrorMessage = "Invalid CCD disc layout.";
+		return false;
+	}
 
 	//   read lead-in mode
 	for(i=0;i<m_SessionCount;i++){
@@ -119,22 +125,27 @@ bool CSubcodeGeneratorMS::ParseFile(LPCSTR FileName)
 	//   read CD-TEXT entry
 	if(GetPrivateProfileInt("Disc","CDTextLength",0,FileName) > 0){
 		m_CDTextEntries = GetPrivateProfileInt("CDText","Entries",0,FileName);
+		if(m_CDTextEntries < 0) m_CDTextEntries = 0;
+		if(m_CDTextEntries > (int)(sizeof(m_CDText) / 18)){
+			m_CDTextEntries = (int)(sizeof(m_CDText) / 18);
+		}
 		for(i=0;i<m_CDTextEntries;i++){
 			cs.Format("Entry %d",i);
 			GetPrivateProfileString("CDText",cs,"",Buffer,1024,FileName);
 			q = m_CDText + i * 18;
+			memset(q,0,18);
+			int lineLen = lstrlen(Buffer);
 			for(j=0;j<16;j++){
+				if(j * 3 + 1 >= lineLen) break;
 				p = Buffer + j * 3;
-				if(p[0] >= 'a'){
-					q[j] = (BYTE)((p[0] - 'a' + 10) * 0x10);
-				} else {
-					q[j] = (BYTE)((p[0] - '0') * 0x10);
-				}
-				if(p[1] >= 'a'){
-					q[j] += (BYTE)(p[1] - 'a' + 10);
-				} else {
-					q[j] += (BYTE)(p[1] - '0');
-				}
+				BYTE hi = 0, lo = 0;
+				if(p[0] >= 'a' && p[0] <= 'f') hi = (BYTE)(p[0] - 'a' + 10);
+				else if(p[0] >= 'A' && p[0] <= 'F') hi = (BYTE)(p[0] - 'A' + 10);
+				else if(p[0] >= '0' && p[0] <= '9') hi = (BYTE)(p[0] - '0');
+				if(p[1] >= 'a' && p[1] <= 'f') lo = (BYTE)(p[1] - 'a' + 10);
+				else if(p[1] >= 'A' && p[1] <= 'F') lo = (BYTE)(p[1] - 'A' + 10);
+				else if(p[1] >= '0' && p[1] <= '9') lo = (BYTE)(p[1] - '0');
+				q[j] = (BYTE)((hi << 4) | lo);
 			}
 			CalcCDTextCRC(q);
 		}
@@ -208,7 +219,11 @@ int CSubcodeGeneratorMS::GetPrivateProfileHex(LPCSTR AppName , LPCSTR KeyName, i
 	GetPrivateProfileString(AppName,KeyName,"0x00",Buffer,256,FileName);
 
 	RetValue = 0;
-	p = Buffer+2;
+	if(Buffer[0] == '0' && (Buffer[1] == 'x' || Buffer[1] == 'X')){
+		p = Buffer + 2;
+	} else {
+		p = Buffer;
+	}
 	while(*p != '\0'){
 		RetValue *= 16;
 		if(*p >= 'a' && *p <= 'z'){
@@ -234,7 +249,8 @@ void CSubcodeGeneratorMS::ResetGenerator(DWORD StartLBA, int SubcodeType, int Se
 	m_CurrentLBA = StartLBA;
 	if(SubcodeType == 0){
 		int i;
-		BYTE a0;
+		BYTE a0 = 0;
+		bool foundA0 = false;
 		BYTE *toc,*p,*q;
 		m_TocCount = 0;
 		m_TocIntCount = 0;
@@ -247,22 +263,28 @@ void CSubcodeGeneratorMS::ResetGenerator(DWORD StartLBA, int SubcodeType, int Se
 				if(m_FirstTrack == 0){
 					m_FirstTrack = toc[3];
 				}
-				memcpy(p,toc,11);
-				p+=11;
-				m_TocCount++;
+				if(m_TocCount < 100){
+					memcpy(p,toc,11);
+					p+=11;
+					m_TocCount++;
+				}
 			}
 		}
 
 		for(i=0;i<m_EntryCount;i++){
 			toc = m_Entry + i*11;
 			if(toc[0] == (BYTE)(SessionNo+1) && ((toc[1] & 0x0f) == 0x05)){
-				memcpy(q,toc,11);
-				q+=11;
-				m_TocIntCount++;
+				if(m_TocIntCount < 10){
+					memcpy(q,toc,11);
+					q+=11;
+					m_TocIntCount++;
+				}
 			} else if(toc[0] == (BYTE)(SessionNo+1) && toc[3] > 0x63){
-				memcpy(p,toc,11);
-				p+=11;
-				m_TocCount++;
+				if(m_TocCount < 100){
+					memcpy(p,toc,11);
+					p+=11;
+					m_TocCount++;
+				}
 			}
 		}
 
@@ -272,13 +294,16 @@ void CSubcodeGeneratorMS::ResetGenerator(DWORD StartLBA, int SubcodeType, int Se
 			toc = m_Toc + i * 11;
 			if(toc[3] == 0xa0){
 				a0 = toc[1];
+				foundA0 = true;
 			}
 		}
 		//   set a1/a2
-		for(i=0;i<m_TocCount;i++){
-			toc = m_Toc + i * 11;
-			if(toc[3] == 0xa1 || toc[3] == 0xa2){
-				toc[1] = a0;
+		if(foundA0){
+			for(i=0;i<m_TocCount;i++){
+				toc = m_Toc + i * 11;
+				if(toc[3] == 0xa1 || toc[3] == 0xa2){
+					toc[1] = a0;
+				}
 			}
 		}
 
@@ -440,7 +465,7 @@ BYTE * CSubcodeGeneratorMS::GenerateLeadIn(void)
 
 	m_CurrentLBA++;
 	m_Toc3Counter++;
-	if(m_Toc3Counter >= 3){
+	if(m_Toc3Counter >= 3 && m_TocCount > 0){
 		if(m_TocIntCount == 0){
 			m_Toc3Counter = 0;
 			m_TocPosCounter = (m_TocPosCounter+1) % m_TocCount;
