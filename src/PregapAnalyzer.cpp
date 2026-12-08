@@ -20,7 +20,7 @@ CPregapAnalyzer::~CPregapAnalyzer(void)
 #define HexToBin(a) ((a >> 4) * 10 + (a & 0x0f))
 void CPregapAnalyzer::AnalyzePregap(void)
 {
-	DWORD lba;
+	int lba;
 	MSFAddress msf;
 	int ReadingMethod,i;
 	CString cs;
@@ -58,8 +58,8 @@ void CPregapAnalyzer::AnalyzePregap(void)
 			//   analyze sub channel
 			if((Sub[0] & 0x0f) == 1){
 				BYTE m,s,f;
-				DWORD lba,alba;
-				if((Sub[0] & 0xf0) == 0x40){
+				DWORD relLba,alba;
+				if((Sub[0] & 0x40) != 0){
 					SectorType = m_Buffer[15];
 				} else {
 					SectorType = 0;
@@ -67,13 +67,13 @@ void CPregapAnalyzer::AnalyzePregap(void)
 				m = HexToBin(Sub[3]);
 				s = HexToBin(Sub[4]);
 				f = HexToBin(Sub[5]);
-				lba = ((m * 60) + s) * 75 + f;
+				relLba = ((m * 60) + s) * 75 + f;
 				m = HexToBin(Sub[7]);
 				s = HexToBin(Sub[8]);
 				f = HexToBin(Sub[9]);
 				alba = ((m * 60) + s) * 75 + f;
 				if(alba < 150 && m_AddressDelta == 0){
-					m_AddressDelta = (150 - alba) - lba;
+					m_AddressDelta = (150 - alba) - relLba;
 				}
 			}
 		} else {
@@ -129,9 +129,19 @@ void CPregapAnalyzer::WritePregap(LPCSTR FileName)
 	if(hFile == INVALID_HANDLE_VALUE){
 		return;
 	}
+	bool writeOk = true;
 	for(i=0;i<150;i++){
-		WriteFile(hFile,m_Pregap[i],2352,&read,NULL);
+		if(!WriteFile(hFile,m_Pregap[i],2352,&read,NULL) || read != 2352){
+			writeOk = false;
+			break;
+		}
 	}
 
 	CloseHandle(hFile);
+	if(!writeOk){
+		DeleteFile(FileName);
+		if(m_Log){
+			m_Log->AddMessage(LOG_ERROR,MSG(152));
+		}
+	}
 }
