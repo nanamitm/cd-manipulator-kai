@@ -10,6 +10,7 @@ CDirStructure::CDirStructure(void)
 	m_FileListTail = NULL;
 	m_Next = NULL;
 	m_IsDirectory = false;
+	m_hTreeItem = NULL;
 }
 
 CDirStructure::~CDirStructure(void)
@@ -134,7 +135,7 @@ CDirStructure * CDirStructure::SearchRealFile(LPCSTR Name)
 		return this;
 	}
 	if(m_Next != NULL){
-		return m_Next->SearchShort(Name);
+		return m_Next->SearchRealFile(Name);
 	}
 	return NULL;
 }
@@ -344,7 +345,12 @@ void CDirStructure::CalcShortName(CWnd *ParentWnd)
 				q = Buffer + lstrlen(Buffer);
 			}
 			ext = q;
-			Buffer[64 - ext.GetLength()] = '\0';
+			if(ext.GetLength() > 58){
+				ext = ext.Left(58);
+			}
+			int cut = 64 - ext.GetLength();
+			if(cut < 0) cut = 0;
+			Buffer[cut] = '\0';
 			TruncSJIS(Buffer);
 
 			fn.Format("%s%s",Buffer,ext);
@@ -353,7 +359,9 @@ void CDirStructure::CalcShortName(CWnd *ParentWnd)
 			} else {
 				int i;
 
-				Buffer[64 - ext.GetLength() - 3] = '\0';
+				int cut3 = 64 - ext.GetLength() - 3;
+				if(cut3 < 0) cut3 = 0;
+				Buffer[cut3] = '\0';
 				TruncSJIS(Buffer);
 
 				for(i=0;i<100;i++){
@@ -364,7 +372,9 @@ void CDirStructure::CalcShortName(CWnd *ParentWnd)
 					}
 				}
 				if(i >= 100){
-					Buffer[64 - ext.GetLength() - 5] = '\0';
+					int cut5 = 64 - ext.GetLength() - 5;
+					if(cut5 < 0) cut5 = 0;
+					Buffer[cut5] = '\0';
 					TruncSJIS(Buffer);
 					for(i=0;i<10000;i++){
 						fn.Format("%s_%04d%s",Buffer,i,ext);

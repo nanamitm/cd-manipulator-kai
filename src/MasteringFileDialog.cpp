@@ -342,12 +342,16 @@ void CMasteringFileDialog::CalcSize(void)
 				CString cs;
 				cs = m_TrackList->GetItemText(i,2);
 				hFile = CreateFile(cs,0,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
-				FileSize = GetFileSize(hFile,NULL);
-				CloseHandle(hFile);
-				if(tt == "MODE1/2048"){
-					size += FileSize / 2048;
-				} else if(tt == "MODE1/2352" || tt == "MODE2/2352"){
-					size += FileSize / 2352;
+				if(hFile != INVALID_HANDLE_VALUE){
+					FileSize = GetFileSize(hFile,NULL);
+					CloseHandle(hFile);
+					if(FileSize != INVALID_FILE_SIZE){
+						if(tt == "MODE1/2048"){
+							size += FileSize / 2048;
+						} else if(tt == "MODE1/2352" || tt == "MODE2/2352"){
+							size += FileSize / 2352;
+						}
+					}
 				}
 			}
 		} else {
@@ -355,8 +359,13 @@ void CMasteringFileDialog::CalcSize(void)
 			CString cs;
 			cs = m_TrackList->GetItemText(i,2);
 			hFile = CreateFile(cs,0,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
-			size += (GetFileSize(hFile,NULL) + 2352 - 45) / 2352;
-			CloseHandle(hFile);
+			if(hFile != INVALID_HANDLE_VALUE){
+				DWORD FileSize = GetFileSize(hFile,NULL);
+				CloseHandle(hFile);
+				if(FileSize != INVALID_FILE_SIZE){
+					size += (FileSize + 2352 - 45) / 2352;
+				}
+			}
 		}
 	}
 	msf = size;
@@ -436,7 +445,9 @@ void CMasteringFileDialog::OnEditInsertfolder()
 		PathList[0] = '\0';
 		PathName[0] = '\0';
 
-		SHGetMalloc(&p);
+		if(FAILED(SHGetMalloc(&p)) || p == NULL){
+			return;
+		}
 		brinfo.hwndOwner = m_hWnd;
 		brinfo.pidlRoot = NULL;
 		brinfo.pszDisplayName = PathList;
@@ -448,8 +459,10 @@ void CMasteringFileDialog::OnEditInsertfolder()
 		if(brid){
 			SHGetPathFromIDList(brid,PathName);
 			p->Free(brid);
+			p->Release();
 			m_Page2.AddFileRec(PathName);
 		} else {
+			p->Release();
 			return;
 		}
 		UpdateDialog(FALSE);

@@ -132,12 +132,18 @@ void CMasteringPage2::OnNMDblclkList(NMHDR *pNMHDR, LRESULT *pResult)
 	ht = m_Tree.GetSelectedItem();
 	NowNode = (CDirStructure *)m_Tree.GetItemData(ht);
 
+	if(NowNode == NULL){
+		return;
+	}
 	pos = m_List.GetFirstSelectedItemPosition();
+	if(pos == NULL){
+		return;
+	}
 	id = m_List.GetNextSelectedItem(pos);
 
 	MoveNodeName = m_List.GetItemText(id,0);
 	MoveNode = NowNode->SearchName(MoveNodeName);
-	if(MoveNode != NULL){
+	if(MoveNode != NULL && MoveNode->m_IsDirectory && MoveNode->m_hTreeItem != NULL){
 		m_Tree.Select(MoveNode->m_hTreeItem,TVGN_CARET);
 	}
 }
@@ -219,6 +225,7 @@ void CMasteringPage2::OnLvnEndlabeleditList(NMHDR *pNMHDR, LRESULT *pResult)
 	NowNode = p->SearchName(OldString);
 	if(NowNode != NULL){
 		NowNode->m_ImageFileName = NewString;
+		NowNode->m_ImageFileNameShort = "";
 
 		p->CalcShortName(m_MainDialog);
 		if(NowNode->m_IsDirectory){
@@ -373,7 +380,10 @@ void CMasteringPage2::AddFileRec(LPCSTR PathName)
 		GetCurrentDirectory(1024,olddir);
 		SetCurrentDirectory(PathName);
 		hFind = FindFirstFile("*.*",&data);
-		if(hFind == INVALID_HANDLE_VALUE) return;
+		if(hFind == INVALID_HANDLE_VALUE){
+			SetCurrentDirectory(olddir);
+			return;
+		}
 
 		{
 			LPCSTR sp,bp;
@@ -391,6 +401,8 @@ void CMasteringPage2::AddFileRec(LPCSTR PathName)
 
 			p = AddFolder(sp);
 			if(p == NULL){
+				FindClose(hFind);
+				SetCurrentDirectory(olddir);
 				return;
 			}
 			m_Tree.Select(p->m_hTreeItem,TVGN_CARET);
@@ -452,6 +464,9 @@ void CMasteringPage2::DeleteSelectedItems(void)
 
 	while(1){
 		pos = m_List.GetFirstSelectedItemPosition();
+		if(pos == NULL){
+			break;
+		}
 		id = m_List.GetNextSelectedItem(pos);
 
 		DelNodeName = m_List.GetItemText(id,0);

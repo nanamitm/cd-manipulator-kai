@@ -195,13 +195,13 @@ void CMasteringPage1::InsertWaveAudioTrack(void)
 		POSITION pos;
 		pos = dlg.GetStartPosition();
 		while(pos){
-			LPCSTR PathName;
+			CString PathName;
 			CString cs;
 			cs.Format("%d",m_TrackList.GetItemCount()+1);
-			PathName = (LPCTSTR)dlg.GetNextPathName(pos);
+			PathName = dlg.GetNextPathName(pos);
 			id = m_TrackList.InsertItem(m_TrackList.GetItemCount(),(LPCSTR)cs);
 			m_TrackList.SetItemText(id,1,"Audio");
-			m_TrackList.SetItemText(id,2,PathName);
+			m_TrackList.SetItemText(id,2,(LPCSTR)PathName);
 			m_TrackList.SetItemData(id,1);
 		}
 	}
