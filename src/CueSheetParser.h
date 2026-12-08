@@ -19,11 +19,11 @@ protected:
 	CString m_ImageDir;
 	CString m_CueLine;
 	int m_TrackCount;
-	CueSheet m_Cue[99];
+	CueSheet m_Cue[100];
 	CString m_ImageFile;
 	CString m_ErrorMessage;
 	DWORD m_ImageSize;
-	BYTE m_MMCCue[1600];		//   200 items * 8 bytes
+	BYTE m_MMCCue[208 * 8];		//   up to 99 tracks * 2 + lead-in + pregap + lead-out
 	int m_MMCCueEntry;
 	int m_DataMode;
 public:

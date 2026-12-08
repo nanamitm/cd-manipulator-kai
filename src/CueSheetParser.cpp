@@ -50,7 +50,7 @@ bool CCueSheetParser::Parse(LPCSTR CueSheet,LPCSTR ImageDir,DWORD ImageSize)
 				TrackNo += *p - '0';
 				p++;
 			}
-			if(TrackNo != m_TrackCount+1){
+			if(TrackNo != m_TrackCount+1 || TrackNo < 1 || TrackNo > 99){
 				m_ErrorMessage.Format(MSG(7),m_CueLine);
 				return false;
 			}
@@ -85,6 +85,13 @@ bool CCueSheetParser::Parse(LPCSTR CueSheet,LPCSTR ImageDir,DWORD ImageSize)
 			}
 			while(*p == ' ' || *p == '\t')p++;
 
+			if(lstrlen(p) < 8 ||
+				p[0] < '0' || p[0] > '9' || p[1] < '0' || p[1] > '9' || p[2] != ':' ||
+				p[3] < '0' || p[3] > '9' || p[4] < '0' || p[4] > '9' || p[5] != ':' ||
+				p[6] < '0' || p[6] > '9' || p[7] < '0' || p[7] > '9'){
+				m_ErrorMessage.Format(MSG(9),m_CueLine);
+				return false;
+			}
 			m = (p[0] - '0')*10 + p[1] - '0';
 			s = (p[3] - '0')*10 + p[4] - '0';
 			f = (p[6] - '0')*10 + p[7] - '0';
@@ -181,15 +188,8 @@ bool CCueSheetParser::AbstractCueLine(void)
 
 bool CCueSheetParser::StringCompare(LPCSTR String1, LPCSTR String2, int Length)
 {
-	while(Length > 0){
-		if(*String1 != *String2 && (*String1 - 0x20) != *String2 && *String1 != (*String2 - 0x20)){
-			return false;
-		}
-		Length--;
-		String1++;
-		String2++;
-	}
-	return true;
+	if(Length < 0) return false;
+	return _strnicmp(String1, String2, Length) == 0;
 }
 
 LPCSTR CCueSheetParser::GetErrorMessage(void)
@@ -265,6 +265,7 @@ int CCueSheetParser::CreateMMCCueSheet(DWORD LeadInLBA)
 	Entry = 16;
 	for(i=0;i<m_TrackCount;i++){
 		if(m_Cue[i].m_PregapLBA != 0xffffffff){
+			if(Entry + 16 > (int)sizeof(m_MMCCue)) break;
 			m_MMCCue[Entry + 0] = 0x01;		//   CTL/ADR
 			m_MMCCue[Entry + 1] = ToHex(i+1);		//   Track NO
 			m_MMCCue[Entry + 2] = 0x00;		//   INDEX
