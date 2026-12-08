@@ -109,8 +109,9 @@ DWORD CReadThread::CompareData(void)
 			return 0;
 		}
 
-		ReadFile(hFile,FileBuffer,2352,&read,NULL);
-		if(memcmp(Buffer.GetBuffer(),FileBuffer,2352) != 0){
+		read = 0;
+		if(!ReadFile(hFile,FileBuffer,2352,&read,NULL) || read != 2352 ||
+			memcmp(Buffer.GetBuffer(),FileBuffer,2352) != 0){
 			cs.Format("%02d:%02d.%02d(%6ld) %s",msf.Minute,msf.Second,msf.Frame,lba-150,MSG(158));
 			m_LogWnd->AddMessage(LOG_ERROR,cs);
 			CloseHandle(hFile);
@@ -118,7 +119,8 @@ DWORD CReadThread::CompareData(void)
 		}
 
 		if(m_StopFlag){
-			break;
+			CloseHandle(hFile);
+			return 0;
 		}
 		//   display
 		{

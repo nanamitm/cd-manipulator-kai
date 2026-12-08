@@ -34,10 +34,14 @@ CImageFile::~CImageFile(void)
 	Close();
 }
 
-void CImageFile::OpenSub(LPCSTR FileName)
+bool CImageFile::OpenSub(LPCSTR FileName)
 {
+	if(m_hSubFile != INVALID_HANDLE_VALUE){
+		CloseHandle(m_hSubFile);
+		m_hSubFile = INVALID_HANDLE_VALUE;
+	}
 	m_hSubFile = CreateFile(FileName,GENERIC_READ|GENERIC_WRITE,0,NULL,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
-	return;
+	return (m_hSubFile != INVALID_HANDLE_VALUE);
 }
 
 bool CImageFile::Open(LPCSTR FileName, int Type)
@@ -126,36 +130,48 @@ void CImageFile::WriteSub(BYTE * Buffer)
 
 void CImageFile::SaveFilePointer(void)
 {
-	m_ImgPos = SetFilePointer(m_hFile,0,NULL,FILE_CURRENT);
-	m_SubPos = SetFilePointer(m_hSubFile,0,NULL,FILE_CURRENT);
+	if(m_hFile != INVALID_HANDLE_VALUE){
+		m_ImgPos = SetFilePointer(m_hFile,0,NULL,FILE_CURRENT);
+	}
+	if(m_hSubFile != INVALID_HANDLE_VALUE){
+		m_SubPos = SetFilePointer(m_hSubFile,0,NULL,FILE_CURRENT);
+	}
 }
 
 void CImageFile::LoadFilePointer(void)
 {
-	SetFilePointer(m_hFile,m_ImgPos,NULL,FILE_BEGIN);
-	SetFilePointer(m_hSubFile,m_SubPos,NULL,FILE_BEGIN);
+	if(m_hFile != INVALID_HANDLE_VALUE){
+		SetFilePointer(m_hFile,m_ImgPos,NULL,FILE_BEGIN);
+	}
+	if(m_hSubFile != INVALID_HANDLE_VALUE){
+		SetFilePointer(m_hSubFile,m_SubPos,NULL,FILE_BEGIN);
+	}
 }
 
 void CImageFile::SeekFromCurrentPosition(int SeekSectors)
 {
-	DWORD ImgPos,SubPos;
-
-	ImgPos = SetFilePointer(m_hFile,0,NULL,FILE_CURRENT);
-	SubPos = SetFilePointer(m_hSubFile,0,NULL,FILE_CURRENT);
-
-	ImgPos = (DWORD)(ImgPos + (SeekSectors * 2352));
-	SubPos = (DWORD)(SubPos + (SeekSectors * 96));
-
-	SetFilePointer(m_hFile,ImgPos,NULL,FILE_BEGIN);
-	SetFilePointer(m_hSubFile,SubPos,NULL,FILE_BEGIN);
+	if(m_hFile != INVALID_HANDLE_VALUE){
+		DWORD ImgPos = SetFilePointer(m_hFile,0,NULL,FILE_CURRENT);
+		ImgPos = (DWORD)(ImgPos + (SeekSectors * 2352));
+		SetFilePointer(m_hFile,ImgPos,NULL,FILE_BEGIN);
+	}
+	if(m_hSubFile != INVALID_HANDLE_VALUE){
+		DWORD SubPos = SetFilePointer(m_hSubFile,0,NULL,FILE_CURRENT);
+		SubPos = (DWORD)(SubPos + (SeekSectors * 96));
+		SetFilePointer(m_hSubFile,SubPos,NULL,FILE_BEGIN);
+	}
 }
 
 BOOL CImageFile::Read(BYTE * Buffer)
 {
-	DWORD read;
+	DWORD read = 0;
 	if(m_hFile != INVALID_HANDLE_VALUE && m_hSubFile != INVALID_HANDLE_VALUE){
-		ReadFile(m_hFile,Buffer,2352,&read,NULL);
-		ReadFile(m_hSubFile,Buffer+2352,96,&read,NULL);
+		if(!ReadFile(m_hFile,Buffer,2352,&read,NULL) || read != 2352){
+			return FALSE;
+		}
+		if(!ReadFile(m_hSubFile,Buffer+2352,96,&read,NULL) || read != 96){
+			return FALSE;
+		}
 		return TRUE;
 	}
 	return FALSE;

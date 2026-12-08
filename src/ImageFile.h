@@ -18,7 +18,7 @@ public:
 protected:
 	int m_Type;
 public:
-	void OpenSub(LPCSTR FileName);
+	bool OpenSub(LPCSTR FileName);
 	bool AcceptSubCode(void);
 	void WriteSub(BYTE * Buffer);
 	void SaveFilePointer(void);
